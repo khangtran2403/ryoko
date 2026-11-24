@@ -13,7 +13,10 @@ import (
 
 const consumeActivePasswordResetRequests = `-- name: ConsumeActivePasswordResetRequests :execrows
 UPDATE password_reset_requests
-SET consumed_at = $1
+SET consumed_at = GREATEST(
+    $1::timestamptz,
+    created_at
+)
 WHERE user_id = $2
   AND consumed_at IS NULL
 `
@@ -34,7 +37,10 @@ func (q *Queries) ConsumeActivePasswordResetRequests(ctx context.Context, arg Co
 
 const consumePasswordResetRequest = `-- name: ConsumePasswordResetRequest :one
 UPDATE password_reset_requests
-SET consumed_at = $1
+SET consumed_at = GREATEST(
+    $1::timestamptz,
+    created_at
+)
 WHERE id = $2
   AND consumed_at IS NULL
   AND verified_at IS NOT NULL
@@ -338,7 +344,10 @@ func (q *Queries) LockUserForPasswordResetByID(ctx context.Context, userID int64
 const markPasswordResetVerified = `-- name: MarkPasswordResetVerified :one
 UPDATE password_reset_requests
 SET
-    verified_at = $1,
+    verified_at = GREATEST(
+        $1::timestamptz,
+        created_at
+    ),
     reset_token_hash = $2,
     reset_token_expires_at = $3
 WHERE id = $4

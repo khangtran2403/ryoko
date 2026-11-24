@@ -21,6 +21,23 @@ RETURNING
     updated_at,
     edited_at,
     deleted_at;
+
+-- name: GetReviewByBookingForUser :one
+SELECT
+    r.id,
+    r.booking_id,
+    r.rating,
+    r.comment,
+    r.created_at,
+    r.updated_at,
+    r.edited_at,
+    r.deleted_at
+FROM reviews AS r
+JOIN bookings AS b
+    ON b.id = r.booking_id
+WHERE r.booking_id = sqlc.arg(booking_id)
+  AND b.user_id = sqlc.arg(user_id);
+
 -- name: GetReviewByID :one
 SELECT
     r.id,

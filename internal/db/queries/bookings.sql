@@ -389,6 +389,7 @@ SELECT
     b.guest_count,
     b.price_per_night,
     b.total_price,
+    b.currency,
     b.status,
     b.created_at,
     b.updated_at
@@ -418,6 +419,34 @@ AND (
 ORDER BY b.created_at DESC, b.id DESC
 LIMIT sqlc.arg(result_limit)::bigint
 OFFSET sqlc.arg(result_offset)::bigint;
+
+-- name: GetBookingDetailsForAdmin :one
+SELECT
+    b.id AS booking_id,
+    b.user_id,
+    u.full_name AS customer_name,
+    u.email AS customer_email,
+    b.room_type_id,
+    rt.name AS room_type_name,
+    h.id AS hotel_id,
+    h.name AS hotel_name,
+    b.check_in,
+    b.check_out,
+    (b.check_out - b.check_in)::int AS number_of_nights,
+    b.rooms_count,
+    b.guest_count,
+    b.price_per_night,
+    b.total_price,
+    b.currency,
+    b.status,
+    b.created_at,
+    b.updated_at
+FROM bookings AS b
+JOIN users AS u ON u.id = b.user_id
+JOIN room_types AS rt ON rt.id = b.room_type_id
+JOIN hotels AS h ON h.id = rt.hotel_id
+WHERE b.id = sqlc.arg(booking_id);
+
 -- name: CreateBookingStatusHistory :one
 INSERT INTO booking_status_history (
     booking_id,

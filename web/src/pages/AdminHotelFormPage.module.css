@@ -1,0 +1,27 @@
+.page { width: min(52rem, 100%); }
+.back { display: inline-block; margin-bottom: 2rem; color: var(--ink-muted); font-size: 0.75rem; font-weight: 700; }
+.page header { padding-bottom: 2rem; border-bottom: 1px solid var(--line-soft); }
+.page header p { margin: 0 0 0.6rem; color: var(--vermillion); font-size: 0.65rem; font-weight: 750; letter-spacing: 0.16em; text-transform: uppercase; }
+.page header h1 { max-width: 13ch; margin: 0; font-family: var(--font-serif); font-size: clamp(2.8rem, 5vw, 4.8rem); font-weight: 450; letter-spacing: -0.05em; line-height: 0.96; }
+.page header span { display: block; margin-top: 1rem; color: var(--ink-muted); font-size: 0.8rem; }
+.form { display: grid; gap: 1.2rem; margin-top: 2rem; padding: 1.5rem; border: 1px solid var(--line-soft); background: rgba(255,255,255,0.3); }
+.form label { display: grid; gap: 0.45rem; }
+.form label > span { font-size: 0.72rem; font-weight: 750; }
+.form label small { color: var(--ink-faint); font-size: 0.62rem; font-weight: 500; }
+.form input, .form textarea { width: 100%; padding: 0.75rem; border: 1px solid var(--line); border-radius: 0.4rem; color: var(--ink); background: var(--paper); font: inherit; }
+.form :is(input, textarea):user-invalid,
+.form :is(input, textarea)[aria-invalid="true"] { border-color: #8d2d20; background: #fff1ec; }
+.form input { height: 3rem; }
+.form textarea { min-height: 9rem; resize: vertical; line-height: 1.5; }
+.fieldError { display: flex; gap: 0.4rem; align-items: baseline; color: #8d2d20; font-size: 0.72rem; font-weight: 650; line-height: 1.4; }
+.fieldError i { display: inline-grid; place-items: center; flex: 0 0 1rem; width: 1rem; height: 1rem; border: 1px solid currentColor; border-radius: 50%; font-size: 0.65rem; font-style: normal; }
+.twoColumns { display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 1rem; }
+.buttons { display: flex; align-items: center; gap: 1rem; padding-top: 0.3rem; }
+.buttons button { padding: 0.75rem 1rem; border: 0; border-radius: 999px; color: white; background: var(--ink); cursor: pointer; font-weight: 750; }
+.buttons button:disabled { cursor: wait; opacity: 0.65; }
+.buttons a { color: var(--ink-muted); font-size: 0.75rem; font-weight: 700; }
+.error { padding: 0.8rem; color: #8d2d20; background: #fff1ec; font-size: 0.75rem; }
+.state { min-height: 60vh; display: grid; place-content: center; justify-items: center; text-align: center; }
+.state h1 { font-family: var(--font-serif); font-size: 3rem; font-weight: 450; }
+.state a { color: var(--vermillion); font-weight: 700; }
+@media (max-width: 600px) { .twoColumns { grid-template-columns: 1fr; }.form { padding: 1rem; } }

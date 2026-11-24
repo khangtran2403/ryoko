@@ -23,6 +23,10 @@ type fakeAdminBookingService struct {
 	input            admin_booking.ListBookingsForAdminInput
 	result           admin_booking.ListBookingsForAdminResult
 	err              error
+	getCalled        bool
+	getBookingID     int64
+	getResult        sqlc.GetBookingDetailsForAdminRow
+	getErr           error
 	historyCalled    bool
 	historyBookingID int64
 	historyResult    []sqlc.BookingStatusHistory
@@ -31,6 +35,12 @@ type fakeAdminBookingService struct {
 	cancelInput      booking.AdminCancellationInput
 	cancelResult     sqlc.Booking
 	cancelErr        error
+}
+
+func (f *fakeAdminBookingService) GetBookingForAdmin(_ context.Context, bookingID int64) (sqlc.GetBookingDetailsForAdminRow, error) {
+	f.getCalled = true
+	f.getBookingID = bookingID
+	return f.getResult, f.getErr
 }
 
 func (f *fakeAdminBookingService) ListBookingsForAdmin(
@@ -110,6 +120,38 @@ func TestAdminBookingHandlerListsFilteredBookings(t *testing.T) {
 	}
 	if response.Pagination.Page != 2 || response.Pagination.PageSize != 1 || !response.Pagination.HasMore {
 		t.Errorf("pagination response = %+v", response.Pagination)
+	}
+}
+
+func TestAdminBookingHandlerGetsBooking(t *testing.T) {
+	service := &fakeAdminBookingService{getResult: adminBookingDetailsTestRow()}
+	mux, adminToken, _ := newAdminBookingMux(t, service)
+
+	recorder := performAdminBookingRequest(mux, adminToken, "/admin/bookings/91")
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body = %q", recorder.Code, recorder.Body.String())
+	}
+	if !service.getCalled || service.getBookingID != 91 {
+		t.Errorf("get call = {called:%v booking:%d}, want {true 91}", service.getCalled, service.getBookingID)
+	}
+	var response AdminBookingResponse
+	if err := json.NewDecoder(recorder.Body).Decode(&response); err != nil {
+		t.Fatal(err)
+	}
+	if response.BookingID != 91 || response.Currency != "USD" || response.HotelName != "Test Hotel" {
+		t.Errorf("response = %+v", response)
+	}
+}
+
+func TestAdminBookingHandlerGetBookingMapsErrors(t *testing.T) {
+	service := &fakeAdminBookingService{getErr: admin_booking.ErrBookingNotFound}
+	mux, adminToken, _ := newAdminBookingMux(t, service)
+	if recorder := performAdminBookingRequest(mux, adminToken, "/admin/bookings/91"); recorder.Code != http.StatusNotFound {
+		t.Errorf("not found status = %d, want 404", recorder.Code)
+	}
+	if recorder := performAdminBookingRequest(mux, adminToken, "/admin/bookings/nope"); recorder.Code != http.StatusBadRequest {
+		t.Errorf("invalid status = %d, want 400", recorder.Code)
 	}
 }
 
@@ -531,6 +573,12 @@ func newAdminBookingMux(
 		),
 	)
 	mux.Handle(
+		"GET /admin/bookings/{bookingID}",
+		authMiddleware.Authenticate(
+			middleware.RequireRole(auth.RoleAdmin, http.HandlerFunc(handler.GetBookingForAdmin)),
+		),
+	)
+	mux.Handle(
 		"GET /admin/bookings/{bookingID}/history",
 		authMiddleware.Authenticate(
 			middleware.RequireRole(auth.RoleAdmin, http.HandlerFunc(handler.ListBookingHistoryForAdmin)),
@@ -606,8 +654,23 @@ func adminBookingTestRow() sqlc.ListBookingsForAdminRow {
 		GuestCount:     2,
 		PricePerNight:  pricePerNight,
 		TotalPrice:     totalPrice,
+		Currency:       "USD",
 		Status:         "confirmed",
 		CreatedAt:      pgtype.Timestamptz{Time: time.Date(2029, time.December, 1, 8, 0, 0, 0, time.UTC), Valid: true},
 		UpdatedAt:      pgtype.Timestamptz{Time: time.Date(2029, time.December, 1, 8, 0, 0, 0, time.UTC), Valid: true},
+	}
+}
+
+func adminBookingDetailsTestRow() sqlc.GetBookingDetailsForAdminRow {
+	list := adminBookingTestRow()
+	return sqlc.GetBookingDetailsForAdminRow{
+		BookingID: list.BookingID, UserID: list.UserID,
+		CustomerName: list.CustomerName, CustomerEmail: list.CustomerEmail,
+		RoomTypeID: list.RoomTypeID, RoomTypeName: list.RoomTypeName,
+		HotelID: list.HotelID, HotelName: list.HotelName,
+		CheckIn: list.CheckIn, CheckOut: list.CheckOut, NumberOfNights: list.NumberOfNights,
+		RoomsCount: list.RoomsCount, GuestCount: list.GuestCount,
+		PricePerNight: list.PricePerNight, TotalPrice: list.TotalPrice, Currency: list.Currency,
+		Status: list.Status, CreatedAt: list.CreatedAt, UpdatedAt: list.UpdatedAt,
 	}
 }

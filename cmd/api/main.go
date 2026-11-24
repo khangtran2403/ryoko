@@ -183,7 +183,7 @@ func main() {
 	authRateLimiter, err := middleware.NewIPRateLimiter(
 		map[string]middleware.RateLimitPolicy{
 			"register":               {Requests: 5, Window: time.Minute},
-			"login":                  {Requests: 5, Window: time.Minute},
+			"login":                  {Requests: cfg.Auth.LoginRateLimitRequests, Window: time.Minute},
 			"password-reset-request": {Requests: 3, Window: 15 * time.Minute},
 			"password-reset-verify":  {Requests: 10, Window: 10 * time.Minute},
 			"password-reset-confirm": {Requests: 10, Window: 10 * time.Minute},

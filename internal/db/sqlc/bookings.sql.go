@@ -673,6 +673,83 @@ func (q *Queries) GetBookingByIDForUser(ctx context.Context, arg GetBookingByIDF
 	return i, err
 }
 
+const getBookingDetailsForAdmin = `-- name: GetBookingDetailsForAdmin :one
+SELECT
+    b.id AS booking_id,
+    b.user_id,
+    u.full_name AS customer_name,
+    u.email AS customer_email,
+    b.room_type_id,
+    rt.name AS room_type_name,
+    h.id AS hotel_id,
+    h.name AS hotel_name,
+    b.check_in,
+    b.check_out,
+    (b.check_out - b.check_in)::int AS number_of_nights,
+    b.rooms_count,
+    b.guest_count,
+    b.price_per_night,
+    b.total_price,
+    b.currency,
+    b.status,
+    b.created_at,
+    b.updated_at
+FROM bookings AS b
+JOIN users AS u ON u.id = b.user_id
+JOIN room_types AS rt ON rt.id = b.room_type_id
+JOIN hotels AS h ON h.id = rt.hotel_id
+WHERE b.id = $1
+`
+
+type GetBookingDetailsForAdminRow struct {
+	BookingID      int64              `json:"booking_id"`
+	UserID         int64              `json:"user_id"`
+	CustomerName   string             `json:"customer_name"`
+	CustomerEmail  string             `json:"customer_email"`
+	RoomTypeID     int64              `json:"room_type_id"`
+	RoomTypeName   string             `json:"room_type_name"`
+	HotelID        int64              `json:"hotel_id"`
+	HotelName      string             `json:"hotel_name"`
+	CheckIn        pgtype.Date        `json:"check_in"`
+	CheckOut       pgtype.Date        `json:"check_out"`
+	NumberOfNights int32              `json:"number_of_nights"`
+	RoomsCount     int32              `json:"rooms_count"`
+	GuestCount     int32              `json:"guest_count"`
+	PricePerNight  pgtype.Numeric     `json:"price_per_night"`
+	TotalPrice     pgtype.Numeric     `json:"total_price"`
+	Currency       string             `json:"currency"`
+	Status         string             `json:"status"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
+}
+
+func (q *Queries) GetBookingDetailsForAdmin(ctx context.Context, bookingID int64) (GetBookingDetailsForAdminRow, error) {
+	row := q.db.QueryRow(ctx, getBookingDetailsForAdmin, bookingID)
+	var i GetBookingDetailsForAdminRow
+	err := row.Scan(
+		&i.BookingID,
+		&i.UserID,
+		&i.CustomerName,
+		&i.CustomerEmail,
+		&i.RoomTypeID,
+		&i.RoomTypeName,
+		&i.HotelID,
+		&i.HotelName,
+		&i.CheckIn,
+		&i.CheckOut,
+		&i.NumberOfNights,
+		&i.RoomsCount,
+		&i.GuestCount,
+		&i.PricePerNight,
+		&i.TotalPrice,
+		&i.Currency,
+		&i.Status,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
 const getBookingForAdminCancellation = `-- name: GetBookingForAdminCancellation :one
 SELECT
     id,
@@ -1035,6 +1112,7 @@ SELECT
     b.guest_count,
     b.price_per_night,
     b.total_price,
+    b.currency,
     b.status,
     b.created_at,
     b.updated_at
@@ -1091,6 +1169,7 @@ type ListBookingsForAdminRow struct {
 	GuestCount     int32              `json:"guest_count"`
 	PricePerNight  pgtype.Numeric     `json:"price_per_night"`
 	TotalPrice     pgtype.Numeric     `json:"total_price"`
+	Currency       string             `json:"currency"`
 	Status         string             `json:"status"`
 	CreatedAt      pgtype.Timestamptz `json:"created_at"`
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
@@ -1128,6 +1207,7 @@ func (q *Queries) ListBookingsForAdmin(ctx context.Context, arg ListBookingsForA
 			&i.GuestCount,
 			&i.PricePerNight,
 			&i.TotalPrice,
+			&i.Currency,
 			&i.Status,
 			&i.CreatedAt,
 			&i.UpdatedAt,

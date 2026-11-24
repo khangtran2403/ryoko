@@ -110,6 +110,24 @@ func (s *Service) GetReviewByID(ctx context.Context, reviewID int64) (sqlc.GetRe
 	}
 	return getReview, nil
 }
+
+func (s *Service) GetReviewByBookingForUser(ctx context.Context, bookingID, userID int64) (sqlc.Review, error) {
+	if bookingID <= 0 || userID <= 0 {
+		return sqlc.Review{}, ErrReviewNotFound
+	}
+	result, err := s.queries.GetReviewByBookingForUser(ctx, sqlc.GetReviewByBookingForUserParams{
+		BookingID: bookingID,
+		UserID:    userID,
+	})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sqlc.Review{}, ErrReviewNotFound
+	}
+	if err != nil {
+		return sqlc.Review{}, fmt.Errorf("get review by booking: %w", err)
+	}
+	return result, nil
+}
+
 func (s *Service) ListReviewByHotel(ctx context.Context, input ListReviewsByHotelInput) (HotelReviewResult, error) {
 	if input.Page <= 0 {
 		return HotelReviewResult{}, ErrInvalidPage

@@ -34,6 +34,37 @@ func TestLoadTokenDurations(t *testing.T) {
 	}
 }
 
+func TestLoadAuthLoginRateLimit(t *testing.T) {
+	setRequiredSMTPEnv(t)
+	t.Setenv("JWT_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+	t.Setenv("PASSWORD_RESET_PEPPER", "test-password-reset-pepper-at-least-32-bytes-long")
+	t.Setenv("AUTH_LOGIN_RATE_LIMIT_REQUESTS", "100")
+
+	loaded, err := Load()
+	if err != nil {
+		t.Fatalf("Load() error = %v", err)
+	}
+	if loaded.Auth.LoginRateLimitRequests != 100 {
+		t.Errorf("Auth.LoginRateLimitRequests = %d, want 100", loaded.Auth.LoginRateLimitRequests)
+	}
+}
+
+func TestLoadRejectsInvalidAuthLoginRateLimit(t *testing.T) {
+	for _, value := range []string{"invalid", "0", "1001"} {
+		t.Run(value, func(t *testing.T) {
+			setRequiredSMTPEnv(t)
+			t.Setenv("JWT_SECRET", "test-secret-that-is-at-least-32-bytes-long")
+			t.Setenv("PASSWORD_RESET_PEPPER", "test-password-reset-pepper-at-least-32-bytes-long")
+			t.Setenv("AUTH_LOGIN_RATE_LIMIT_REQUESTS", value)
+
+			_, err := Load()
+			if err == nil || !strings.Contains(err.Error(), "invalid AUTH_LOGIN_RATE_LIMIT_REQUESTS") {
+				t.Fatalf("Load() error = %v, want invalid auth login rate limit", err)
+			}
+		})
+	}
+}
+
 func TestLoadPaymentConfig(t *testing.T) {
 	setRequiredSMTPEnv(t)
 	t.Setenv("JWT_SECRET", "test-secret-that-is-at-least-32-bytes-long")

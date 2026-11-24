@@ -1,0 +1,41 @@
+.frame {
+  overflow: hidden;
+  position: relative;
+  background: #d3d9d3;
+}
+
+.image {
+  width: 100%;
+  height: 100%;
+  display: block;
+  position: relative;
+  z-index: 1;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.frame[data-image-state="loaded"] .image {
+  opacity: 1;
+}
+
+.frame[data-image-state="error"] .image {
+  display: none;
+}
+
+.fallback {
+  display: grid;
+  position: absolute;
+  inset: 0;
+  place-items: center;
+  color: rgba(255, 255, 255, 0.86);
+  background: linear-gradient(145deg, #a8b9b2, #506b68);
+  font-family: var(--font-serif);
+  font-size: 3.5rem;
+  opacity: 1;
+  transition: opacity 220ms ease;
+}
+
+.frame[data-image-state="loaded"] .fallback {
+  opacity: 0;
+}

@@ -292,6 +292,32 @@ paths:
         '413': {$ref: '#/components/responses/BodyTooLarge'}
         '415': {$ref: '#/components/responses/UnsupportedMediaType'}
         '500': {$ref: '#/components/responses/InternalError'}
+  /admin/hotels:
+    get:
+      tags: [Hotels, Administration]
+      operationId: listHotelsForAdmin
+      summary: Search active hotels (admin only)
+      security: [{bearerAuth: []}]
+      parameters:
+        - {name: q, in: query, schema: {type: string}}
+        - {$ref: '#/components/parameters/Page'}
+        - {$ref: '#/components/parameters/PageSize'}
+      responses:
+        '200':
+          description: Paginated active hotels
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [hotels, pagination]
+                properties:
+                  hotels: {type: array, items: {$ref: '#/components/schemas/Hotel'}}
+                  pagination: {$ref: '#/components/schemas/Pagination'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '500': {$ref: '#/components/responses/InternalError'}
+
   /hotels/search:
     get:
       tags: [Availability]
@@ -818,6 +844,18 @@ paths:
         '413': {$ref: '#/components/responses/BodyTooLarge'}
         '415': {$ref: '#/components/responses/UnsupportedMediaType'}
         '500': {$ref: '#/components/responses/InternalError'}
+    get:
+      tags: [Reviews]
+      operationId: getCurrentUserReviewForBooking
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Current user's review for this booking
+          content: {application/json: {schema: {$ref: '#/components/schemas/Review'}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
   /reviews/{reviewID}:
     parameters:
       - {$ref: '#/components/parameters/ReviewID'}
@@ -910,6 +948,22 @@ paths:
         '200':
           description: Booking status history
           content: {application/json: {schema: {type: array, items: {$ref: '#/components/schemas/BookingStatusHistory'}}}}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /admin/bookings/{bookingID}:
+    parameters:
+      - {$ref: '#/components/parameters/BookingID'}
+    get:
+      tags: [Administration]
+      operationId: getBookingForAdmin
+      security: [{bearerAuth: []}]
+      responses:
+        '200':
+          description: Booking with customer, room, and hotel context
+          content: {application/json: {schema: {$ref: '#/components/schemas/AdminBooking'}}}
         '400': {$ref: '#/components/responses/BadRequest'}
         '401': {$ref: '#/components/responses/Unauthorized'}
         '403': {$ref: '#/components/responses/Forbidden'}
@@ -1298,7 +1352,7 @@ components:
       required: [email, password, full_name]
       properties:
         email: {type: string, format: email}
-        password: {type: string, format: password, minLength: 8}
+        password: {type: string, format: password, minLength: 15, description: Maximum 72 UTF-8 bytes}
         full_name: {type: string, minLength: 1}
         phone: {type: string}
     LoginRequest:
@@ -1340,7 +1394,7 @@ components:
       required: [reset_token, new_password]
       properties:
         reset_token: {type: string, minLength: 1}
-        new_password: {type: string, format: password, minLength: 8}
+        new_password: {type: string, format: password, minLength: 15, description: Maximum 72 UTF-8 bytes}
     UserProfileRequest:
       type: object
       required: [email, full_name]
@@ -1469,7 +1523,7 @@ components:
         created_at: {type: string, format: date-time}
     HotelSearchItem:
       type: object
-      required: [id, name, address, city, starting_price, available_room_type_count, created_at]
+      required: [id, name, address, city, starting_price, currency, available_room_type_count, created_at]
       properties:
         id: {type: integer, format: int64}
         name: {type: string}
@@ -1478,6 +1532,7 @@ components:
         description: {type: [string, 'null']}
         primary_image_url: {type: [string, 'null'], format: uri}
         starting_price: {$ref: '#/components/schemas/NumericMoney'}
+        currency: {type: string, enum: [USD, VND]}
         available_room_type_count: {type: integer, format: int32, minimum: 0}
         created_at: {type: string, format: date-time}
     HotelSearchResult:
@@ -1496,7 +1551,7 @@ components:
         guest_count: {type: integer, format: int32, minimum: 1}
     Booking:
       type: object
-      required: [id, user_id, room_type_id, check_in, check_out, number_of_nights, rooms_count, guest_count, price_per_night, total_price, status, created_at, updated_at]
+      required: [id, user_id, room_type_id, check_in, check_out, number_of_nights, rooms_count, guest_count, price_per_night, total_price, currency, status, created_at, updated_at]
       properties:
         id: {type: integer, format: int64}
         user_id: {type: integer, format: int64}
@@ -1508,6 +1563,7 @@ components:
         guest_count: {type: integer, format: int32, minimum: 1}
         price_per_night: {$ref: '#/components/schemas/DecimalMoney'}
         total_price: {$ref: '#/components/schemas/DecimalMoney'}
+        currency: {type: string, enum: [USD, VND]}
         status: {$ref: '#/components/schemas/BookingStatus'}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}
@@ -1581,7 +1637,7 @@ components:
         created_at: {type: string, format: date-time}
     AdminBooking:
       type: object
-      required: [booking_id, user_id, customer_name, customer_email, room_type_id, room_type_name, hotel_id, hotel_name, check_in, check_out, number_of_nights, rooms_count, guest_count, price_per_night, total_price, status, created_at, updated_at]
+      required: [booking_id, user_id, customer_name, customer_email, room_type_id, room_type_name, hotel_id, hotel_name, check_in, check_out, number_of_nights, rooms_count, guest_count, price_per_night, total_price, currency, status, created_at, updated_at]
       properties:
         booking_id: {type: integer, format: int64}
         user_id: {type: integer, format: int64}
@@ -1598,6 +1654,7 @@ components:
         guest_count: {type: integer, format: int32, minimum: 1}
         price_per_night: {$ref: '#/components/schemas/DecimalMoney'}
         total_price: {$ref: '#/components/schemas/DecimalMoney'}
+        currency: {type: string, enum: [USD, VND]}
         status: {$ref: '#/components/schemas/BookingStatus'}
         created_at: {type: string, format: date-time}
         updated_at: {type: string, format: date-time}

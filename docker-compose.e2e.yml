@@ -1,0 +1,100 @@
+name: ryoko-e2e
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: ryoko
+      POSTGRES_PASSWORD: ryoko
+      POSTGRES_DB: ryoko_e2e
+    ports:
+      - "127.0.0.1:5435:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ryoko -d ryoko_e2e"]
+      interval: 1s
+      timeout: 5s
+      retries: 30
+
+  migrate:
+    image: migrate/migrate:v4.18.3
+    command:
+      - -path
+      - /migrations
+      - -database
+      - postgres://ryoko:ryoko@postgres:5432/ryoko_e2e?sslmode=disable
+      - up
+    volumes:
+      - ./migrations:/migrations:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  seed:
+    image: postgres:17-alpine
+    environment:
+      PGPASSWORD: ryoko
+    command: ["psql", "-h", "postgres", "-U", "ryoko", "-d", "ryoko_e2e", "-v", "ON_ERROR_STOP=1", "-f", "/seed/e2e.sql"]
+    volumes:
+      - ./scripts/e2e-seed.sql:/seed/e2e.sql:ro
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: "no"
+
+  mailpit:
+    image: axllent/mailpit:v1.27.8
+
+  api:
+    image: ryoko:e2e
+    build:
+      context: .
+      dockerfile: Dockerfile
+    environment:
+      ENV: development
+      API_PORT: 8080
+      DATABASE_URL: postgres://ryoko:ryoko@postgres:5432/ryoko_e2e?sslmode=disable
+      FRONTEND_ORIGIN: http://127.0.0.1:4173
+      PAYMENT_PROVIDER: fake
+      PAYMENT_PENDING_TTL_MINUTES: 15
+      PAYMENT_EXPIRATION_INTERVAL_SECONDS: 1
+      PAYMENT_REFUND_INTERVAL_SECONDS: 1
+      PAYMENT_REFUND_LEASE_SECONDS: 30
+      PAYMENT_REFUND_RUN_TIMEOUT_SECONDS: 20
+      PAYMENT_REFUND_BASE_RETRY_SECONDS: 1
+      PAYMENT_FAKE_CHECKOUT_BASE_URL: http://127.0.0.1:4173/payments/fake
+      PAYMENT_FAKE_WEBHOOK_SECRET: e2e-fake-payment-webhook-secret-32-bytes
+      JWT_SECRET: e2e-jwt-secret-that-is-at-least-32-bytes
+      AUTH_LOGIN_RATE_LIMIT_REQUESTS: 100
+      PASSWORD_RESET_PEPPER: e2e-password-reset-pepper-at-least-32-bytes
+      OAUTH_COOKIE_SECRET: e2e-oauth-cookie-secret-at-least-32-bytes
+      REFRESH_COOKIE_SECURE: "false"
+      OAUTH_COOKIE_SECURE: "false"
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_FROM: no-reply@ryoko.e2e
+      SMTP_REQUIRE_TLS: "false"
+      GOOGLE_CLIENT_ID: e2e-google-client-id
+      GOOGLE_CLIENT_SECRET: e2e-google-client-secret
+      GOOGLE_OAUTH_REDIRECT_URL: http://127.0.0.1:8081/auth/google/callback
+      OAUTH_SUCCESS_REDIRECT_URL: http://127.0.0.1:4173/auth/callback
+    ports:
+      - "127.0.0.1:8081:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      seed:
+        condition: service_completed_successfully
+      mailpit:
+        condition: service_started
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/health/ready || exit 1"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+      start_period: 3s
+

@@ -1,0 +1,101 @@
+.page {
+  min-height: 100vh;
+  display: grid;
+  grid-template-rows: auto 1fr;
+  padding: 2rem 4.5vw 4rem;
+  background:
+    radial-gradient(circle at 80% 15%, rgba(180, 88, 61, 0.1), transparent 28rem),
+    var(--paper);
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  width: max-content;
+  color: var(--ink);
+  font-size: 0.8rem;
+  letter-spacing: 0.22em;
+}
+
+.brand span {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  font-family: var(--font-serif);
+  letter-spacing: 0;
+}
+
+.message {
+  width: min(42rem, 100%);
+  align-self: center;
+  margin: 2rem auto;
+  text-align: center;
+}
+
+.message > p {
+  margin: 0 0 1rem;
+  color: var(--vermillion-dark);
+  font-size: 0.7rem;
+  font-weight: 750;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}
+
+.message h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(3rem, 8vw, 6.5rem);
+  font-weight: 450;
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+}
+
+.message > span {
+  max-width: 34rem;
+  display: block;
+  margin: 1.75rem auto 0;
+  color: var(--ink-muted);
+  line-height: 1.75;
+}
+
+.actions {
+  display: flex;
+  justify-content: center;
+  gap: 0.75rem;
+  margin-top: 2.25rem;
+}
+
+.actions button,
+.actions a {
+  min-height: 3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--ink);
+  border-radius: 999px;
+  padding: 0.75rem 1.2rem;
+  font: inherit;
+  font-weight: 700;
+}
+
+.actions button {
+  color: var(--paper);
+  background: var(--ink);
+  cursor: pointer;
+}
+
+.actions a {
+  color: var(--ink);
+  background: transparent;
+}
+
+.actions button:hover { background: var(--vermillion-dark); }
+
+@media (max-width: 520px) {
+  .page { padding: 1.25rem; }
+  .actions { align-items: stretch; flex-direction: column; }
+}

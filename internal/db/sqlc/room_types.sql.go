@@ -30,7 +30,7 @@ SELECT
 FROM hotels AS h
 WHERE h.id = $6
   AND h.is_active = true
-RETURNING id, hotel_id, name, description, price_per_night, capacity, total_rooms, is_active, created_at
+RETURNING id, hotel_id, name, description, price_per_night, capacity, total_rooms, is_active, created_at, currency
 `
 
 type CreateRoomTypeParams struct {
@@ -62,6 +62,7 @@ func (q *Queries) CreateRoomType(ctx context.Context, arg CreateRoomTypeParams) 
 		&i.TotalRooms,
 		&i.IsActive,
 		&i.CreatedAt,
+		&i.Currency,
 	)
 	return i, err
 }
@@ -95,7 +96,7 @@ func (q *Queries) GetMaxRoomTypeInventoryUsage(ctx context.Context, roomTypeID i
 }
 
 const getRoomTypeByID = `-- name: GetRoomTypeByID :one
-SELECT rt.id, rt.hotel_id, rt.name, rt.description, rt.price_per_night, rt.capacity, rt.total_rooms, rt.is_active, rt.created_at
+SELECT rt.id, rt.hotel_id, rt.name, rt.description, rt.price_per_night, rt.capacity, rt.total_rooms, rt.is_active, rt.created_at, rt.currency
 FROM room_types AS rt
 JOIN hotels AS h
     ON h.id = rt.hotel_id
@@ -117,12 +118,13 @@ func (q *Queries) GetRoomTypeByID(ctx context.Context, id int64) (RoomType, erro
 		&i.TotalRooms,
 		&i.IsActive,
 		&i.CreatedAt,
+		&i.Currency,
 	)
 	return i, err
 }
 
 const getRoomTypeForUpdate = `-- name: GetRoomTypeForUpdate :one
-SELECT rt.id, rt.hotel_id, rt.name, rt.description, rt.price_per_night, rt.capacity, rt.total_rooms, rt.is_active, rt.created_at
+SELECT rt.id, rt.hotel_id, rt.name, rt.description, rt.price_per_night, rt.capacity, rt.total_rooms, rt.is_active, rt.created_at, rt.currency
 FROM room_types AS rt
 JOIN hotels AS h
     ON h.id = rt.hotel_id
@@ -146,6 +148,7 @@ func (q *Queries) GetRoomTypeForUpdate(ctx context.Context, id int64) (RoomType,
 		&i.TotalRooms,
 		&i.IsActive,
 		&i.CreatedAt,
+		&i.Currency,
 	)
 	return i, err
 }
@@ -241,7 +244,7 @@ func (q *Queries) ListAvailableRoomTypes(ctx context.Context, arg ListAvailableR
 }
 
 const listRoomTypesByHotel = `-- name: ListRoomTypesByHotel :many
-SELECT rt.id, rt.hotel_id, rt.name, rt.description, rt.price_per_night, rt.capacity, rt.total_rooms, rt.is_active, rt.created_at
+SELECT rt.id, rt.hotel_id, rt.name, rt.description, rt.price_per_night, rt.capacity, rt.total_rooms, rt.is_active, rt.created_at, rt.currency
 FROM room_types AS rt
 JOIN hotels AS h
     ON h.id = rt.hotel_id
@@ -270,6 +273,7 @@ func (q *Queries) ListRoomTypesByHotel(ctx context.Context, hotelID int64) ([]Ro
 			&i.TotalRooms,
 			&i.IsActive,
 			&i.CreatedAt,
+			&i.Currency,
 		); err != nil {
 			return nil, err
 		}
@@ -290,7 +294,7 @@ SET
     capacity = $5,
     total_rooms = $6
 WHERE id = $1
-RETURNING id, hotel_id, name, description, price_per_night, capacity, total_rooms, is_active, created_at
+RETURNING id, hotel_id, name, description, price_per_night, capacity, total_rooms, is_active, created_at, currency
 `
 
 type UpdateRoomTypeParams struct {
@@ -322,6 +326,7 @@ func (q *Queries) UpdateRoomType(ctx context.Context, arg UpdateRoomTypeParams) 
 		&i.TotalRooms,
 		&i.IsActive,
 		&i.CreatedAt,
+		&i.Currency,
 	)
 	return i, err
 }

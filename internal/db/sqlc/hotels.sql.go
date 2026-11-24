@@ -117,12 +117,62 @@ func (q *Queries) ListHotelsByCity(ctx context.Context, city string) ([]Hotel, e
 	return items, nil
 }
 
+const listHotelsForAdmin = `-- name: ListHotelsForAdmin :many
+SELECT id, name, address, city, description, is_active, created_at
+FROM hotels
+WHERE is_active = true
+  AND (
+    $1::text = ''
+    OR name ILIKE '%' || $1::text || '%'
+    OR city ILIKE '%' || $1::text || '%'
+    OR address ILIKE '%' || $1::text || '%'
+  )
+ORDER BY created_at DESC, id DESC
+LIMIT $3::bigint
+OFFSET $2::bigint
+`
+
+type ListHotelsForAdminParams struct {
+	Search       string `json:"search"`
+	ResultOffset int64  `json:"result_offset"`
+	ResultLimit  int64  `json:"result_limit"`
+}
+
+func (q *Queries) ListHotelsForAdmin(ctx context.Context, arg ListHotelsForAdminParams) ([]Hotel, error) {
+	rows, err := q.db.Query(ctx, listHotelsForAdmin, arg.Search, arg.ResultOffset, arg.ResultLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var items []Hotel
+	for rows.Next() {
+		var i Hotel
+		if err := rows.Scan(
+			&i.ID,
+			&i.Name,
+			&i.Address,
+			&i.City,
+			&i.Description,
+			&i.IsActive,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const searchAvailableHotels = `-- name: SearchAvailableHotels :many
 WITH available_room_types AS (
     SELECT
         rt.id,
         rt.hotel_id,
-        rt.price_per_night
+        rt.price_per_night,
+        rt.currency
     FROM room_types AS rt
     LEFT JOIN room_type_availability AS rta
         ON rta.room_type_id = rt.id
@@ -151,6 +201,10 @@ matching_hotels AS (
         hi.image_url AS primary_image_url,
         MIN(art.price_per_night)::numeric(10, 2)
             AS starting_price,
+        (ARRAY_AGG(
+            art.currency
+            ORDER BY art.price_per_night, art.id
+        ))[1]::text AS currency,
         COUNT(art.id)::int
             AS available_room_type_count
     FROM hotels AS h
@@ -165,7 +219,7 @@ matching_hotels AS (
         h.id,
         hi.image_url
 )
-SELECT id, name, address, city, description, created_at, primary_image_url, starting_price, available_room_type_count
+SELECT id, name, address, city, description, created_at, primary_image_url, starting_price, currency, available_room_type_count
 FROM matching_hotels
 ORDER BY
     CASE
@@ -201,6 +255,7 @@ type SearchAvailableHotelsRow struct {
 	CreatedAt              pgtype.Timestamptz `json:"created_at"`
 	PrimaryImageUrl        pgtype.Text        `json:"primary_image_url"`
 	StartingPrice          pgtype.Numeric     `json:"starting_price"`
+	Currency               string             `json:"currency"`
 	AvailableRoomTypeCount int32              `json:"available_room_type_count"`
 }
 
@@ -231,6 +286,7 @@ func (q *Queries) SearchAvailableHotels(ctx context.Context, arg SearchAvailable
 			&i.CreatedAt,
 			&i.PrimaryImageUrl,
 			&i.StartingPrice,
+			&i.Currency,
 			&i.AvailableRoomTypeCount,
 		); err != nil {
 			return nil, err

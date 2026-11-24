@@ -1,0 +1,28 @@
+.loader {
+  min-height: 70vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  color: var(--ink-muted);
+}
+
+.mark {
+  width: 3.5rem;
+  height: 3.5rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--vermillion);
+  font-family: var(--font-serif);
+  font-size: 1.45rem;
+  animation: breathe 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  to {
+    transform: scale(1.06);
+    border-color: var(--vermillion);
+  }
+}

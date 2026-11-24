@@ -24,3 +24,8 @@ Thumbs.db
 
 docker_compose.test.yml
 
+web/node_modules
+web/dist
+web/playwright-report
+web/test-results
+

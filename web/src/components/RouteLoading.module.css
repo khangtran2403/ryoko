@@ -1,0 +1,43 @@
+.loading {
+  width: min(88rem, calc(100% - 9vw));
+  min-height: 50vh;
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 1rem;
+  margin: 0 auto;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.loading p {
+  margin: 0;
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+}
+
+.mark {
+  width: 3rem;
+  height: 3rem;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 50%;
+  color: var(--vermillion-dark);
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  animation: breathe 1.2s ease-in-out infinite alternate;
+}
+
+@keyframes breathe {
+  from { opacity: 0.45; transform: scale(0.96); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mark { animation: none; }
+}
+
+@media (max-width: 760px) {
+  .loading { width: calc(100% - 2.5rem); }
+}

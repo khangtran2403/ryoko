@@ -1,0 +1,36 @@
+.page { min-width: 0; }
+.back { display: inline-block; margin-bottom: 2rem; color: var(--ink-muted); font-size: 0.75rem; font-weight: 700; }
+.heading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--line-soft); }
+.heading p { margin: 0 0 0.55rem; color: var(--vermillion); font-size: 0.65rem; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; }
+.heading h1 { margin: 0; font-family: var(--font-serif); font-size: clamp(2.8rem, 5vw, 5rem); font-weight: 450; letter-spacing: -0.05em; line-height: 0.95; }
+.heading > div > span { display: block; margin-top: 0.8rem; color: var(--ink-muted); font-size: 0.8rem; }
+.create { padding: 0.72rem 1rem; border-radius: 999px; color: white; background: var(--ink); font-size: 0.75rem; font-weight: 750; white-space: nowrap; }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-top: 2rem; }
+.card { display: grid; align-content: start; gap: 1.2rem; padding: 1.5rem; border: 1px solid var(--line-soft); background: rgba(255,255,255,0.3); }
+.cardHeading { display: flex; justify-content: space-between; align-items: start; gap: 1.5rem; }
+.cardHeading span { color: var(--vermillion); font-size: 0.61rem; font-weight: 750; letter-spacing: 0.1em; text-transform: uppercase; }
+.cardHeading h2 { margin: 0.35rem 0 0; font-family: var(--font-serif); font-size: 1.8rem; font-weight: 500; }
+.cardHeading > strong { text-align: right; font-family: var(--font-serif); font-size: 1.2rem; white-space: nowrap; }
+.cardHeading > strong small { display: block; margin-top: 0.2rem; color: var(--ink-faint); font-family: var(--font-sans); font-size: 0.58rem; font-weight: 600; }
+.card > p { min-height: 2.8rem; margin: 0; color: var(--ink-muted); font-size: 0.76rem; line-height: 1.5; }
+.card dl { display: grid; grid-template-columns: repeat(3, 1fr); margin: 0; border: 1px solid var(--line-soft); }
+.card dl div { padding: 0.75rem; border-right: 1px solid var(--line-soft); }
+.card dl div:last-child { border-right: 0; }
+.card dt { color: var(--ink-faint); font-size: 0.6rem; }
+.card dd { margin: 0.3rem 0 0; font-size: 0.8rem; font-weight: 750; }
+.actions { display: flex; align-items: center; gap: 1rem; }
+.actions a { color: var(--vermillion); font-size: 0.72rem; font-weight: 750; }
+.actions button { padding: 0; border: 0; color: var(--ink-muted); background: transparent; cursor: pointer; font-size: 0.7rem; font-weight: 700; }
+.confirm { display: grid; gap: 0.45rem; padding: 0.9rem; background: #fff1ec; }
+.confirm > strong { color: #7c3c34; font-size: 0.75rem; }
+.confirm > span { color: #7c5149; font-size: 0.68rem; }
+.confirm > div { display: flex; gap: 0.8rem; margin-top: 0.3rem; }
+.confirm button { padding: 0; border: 0; color: #8d2d20; background: transparent; cursor: pointer; font-size: 0.7rem; font-weight: 750; }
+.confirm button + button { color: var(--ink-muted); }
+.error { margin-top: 1rem; padding: 0.8rem; color: #8d2d20; background: #fff1ec; font-size: 0.75rem; }
+.empty { min-height: 15rem; display: grid; place-content: center; justify-items: center; gap: 0.6rem; margin-top: 2rem; border: 1px dashed var(--line); color: var(--ink-muted); text-align: center; }
+.state { min-height: 60vh; display: grid; place-content: center; justify-items: center; text-align: center; }
+.state h1 { font-family: var(--font-serif); font-size: 3rem; font-weight: 450; }
+.state a { color: var(--vermillion); font-weight: 700; }
+@media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) { .heading, .cardHeading { align-items: flex-start; flex-direction: column; }.cardHeading > strong { text-align: left; }.card dl { grid-template-columns: 1fr; }.card dl div { border-right: 0; border-bottom: 1px solid var(--line-soft); }.card dl div:last-child { border-bottom: 0; } }

@@ -55,10 +55,15 @@ type Config struct {
 		RequestCooldown time.Duration
 		CleanupInterval time.Duration
 	}
+	Auth          AuthConfig
 	Payment       PaymentConfig
 	EmailOutbox   EmailOutboxConfig
 	EncryptionKey string
 	Environment   string
+}
+
+type AuthConfig struct {
+	LoginRateLimitRequests int
 }
 
 type DatabaseConfig struct {
@@ -290,6 +295,10 @@ func Load() (*Config, error) {
 	if environment == "" {
 		return nil, fmt.Errorf("ENV must not be empty")
 	}
+	authLoginRateLimitRequests, err := getEnvInt("AUTH_LOGIN_RATE_LIMIT_REQUESTS", 5)
+	if err != nil || authLoginRateLimitRequests < 1 || authLoginRateLimitRequests > 1000 {
+		return nil, fmt.Errorf("invalid AUTH_LOGIN_RATE_LIMIT_REQUESTS: must be an integer from 1 to 1000")
+	}
 	paymentProvider := strings.ToLower(strings.TrimSpace(getEnv("PAYMENT_PROVIDER", "")))
 	if paymentProvider == "" {
 		return nil, fmt.Errorf("PAYMENT_PROVIDER is required")
@@ -485,6 +494,9 @@ func Load() (*Config, error) {
 			SuccessRedirectURL: oauthSuccessRedirectURL,
 			LoginCodeTTL:       oauthLoginCodeTTL,
 			CleanupInterval:    oauthCleanupInterval,
+		},
+		Auth: AuthConfig{
+			LoginRateLimitRequests: authLoginRateLimitRequests,
 		},
 		Payment: PaymentConfig{
 			Provider:                 paymentProvider,

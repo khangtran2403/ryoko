@@ -475,7 +475,8 @@ func (s *Service) cancelBooking(ctx context.Context, input cancellationInput) (s
 	if err != nil {
 		return sqlc.Booking{}, fmt.Errorf("get booking: %w ", err)
 	}
-	if lockBooking.Status != "confirmed" {
+	fromStatus := lockBooking.Status
+	if fromStatus != "confirmed" && fromStatus != "pending_payment" {
 		return sqlc.Booking{}, ErrBookingNotCancellable
 	}
 	// Use the same booking -> payment lock order as webhook and expiration
@@ -486,8 +487,18 @@ func (s *Service) cancelBooking(ctx context.Context, input cancellationInput) (s
 	if paymentErr != nil && !errors.Is(paymentErr, pgx.ErrNoRows) {
 		return sqlc.Booking{}, fmt.Errorf("lock payment for cancellation: %w", paymentErr)
 	}
-	if hasPayment && payment.Status != "succeeded" {
-		return sqlc.Booking{}, fmt.Errorf("payment invariant violated: confirmed booking payment status is %q", payment.Status)
+	if hasPayment {
+		expectedPaymentStatus := "succeeded"
+		if fromStatus == "pending_payment" {
+			expectedPaymentStatus = "pending"
+		}
+		if payment.Status != expectedPaymentStatus {
+			return sqlc.Booking{}, fmt.Errorf(
+				"payment invariant violated: %s booking payment status is %q",
+				fromStatus,
+				payment.Status,
+			)
+		}
 	}
 	checkIn := lockBooking.CheckIn
 	checkOut := lockBooking.CheckOut
@@ -552,16 +563,23 @@ func (s *Service) cancelBooking(ctx context.Context, input cancellationInput) (s
 	if err != nil {
 		return sqlc.Booking{}, fmt.Errorf("cancel booking: %w", err)
 	}
-	if hasPayment {
+	if hasPayment && fromStatus == "confirmed" {
 		if _, err := qtx.MarkPaymentRefundPending(ctx, payment.ID); errors.Is(err, pgx.ErrNoRows) {
 			return sqlc.Booking{}, fmt.Errorf("payment is no longer refundable")
 		} else if err != nil {
 			return sqlc.Booking{}, fmt.Errorf("mark payment refund pending: %w", err)
 		}
 	}
+	if hasPayment && fromStatus == "pending_payment" {
+		if _, err := qtx.MarkPaymentExpired(ctx, payment.ID); errors.Is(err, pgx.ErrNoRows) {
+			return sqlc.Booking{}, fmt.Errorf("pending payment is no longer expirable")
+		} else if err != nil {
+			return sqlc.Booking{}, fmt.Errorf("mark pending payment expired: %w", err)
+		}
+	}
 	_, err = qtx.CreateBookingStatusHistory(ctx, sqlc.CreateBookingStatusHistoryParams{
 		BookingID:       cancel.ID,
-		FromStatus:      pgtype.Text{String: "confirmed", Valid: true},
+		FromStatus:      pgtype.Text{String: fromStatus, Valid: true},
 		ToStatus:        "cancelled",
 		ChangedByUserID: pgtype.Int8{Int64: input.actorID, Valid: true},
 		Reason:          pgtype.Text{String: input.reason, Valid: true},

@@ -1,0 +1,38 @@
+.item { container-type: inline-size; border-bottom: 1px solid var(--line); }
+.card { display: grid; gap: 1.5rem; padding: 2.25rem 0; }
+.card header { display: flex; align-items: flex-start; justify-content: space-between; flex-direction: column; gap: 1.5rem; }
+.card header p { margin: 0; color: var(--vermillion); font-size: 0.65rem; font-weight: 750; letter-spacing: 0.12em; text-transform: uppercase; }
+.card h3 { margin: 0.5rem 0 0; font-family: var(--font-serif); font-size: clamp(1.8rem, 4cqi, 2.5rem); font-weight: 500; letter-spacing: -0.025em; }
+.card header > span { flex: none; border: 1px solid var(--line); border-radius: 999px; padding: 0.55rem 0.75rem; color: var(--ink-muted); background: var(--paper); font-size: 0.7rem; font-weight: 700; }
+.card header > .limited { border-color: #b86c2a; color: #7b3f12; background: #fff3e6; }
+.content { display: grid; gap: 1.4rem; }
+.content > p { max-width: 45rem; margin: 0; color: var(--ink-muted); line-height: 1.65; }
+.breakdown { display: grid; grid-template-columns: 1fr; gap: 0.75rem; margin: 0; }
+.breakdown div { border-left: 2px solid var(--line-soft); padding-left: 0.9rem; }
+.breakdown dt { color: var(--ink-faint); font-size: 0.65rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.breakdown dd { margin: 0.35rem 0 0; color: var(--ink); font-size: 0.9rem; font-weight: 700; }
+.card footer { display: grid; gap: 0.85rem; align-content: center; }
+.total { display: flex; flex-direction: column; align-items: flex-start; }
+.total > span { color: var(--ink-faint); font-size: 0.68rem; }
+.total strong { margin-top: 0.2rem; font-family: var(--font-serif); font-size: 1.75rem; font-weight: 500; }
+.total small, .card footer > p { color: var(--ink-faint); font-size: 0.68rem; line-height: 1.45; }
+.card footer > p { margin: 0; }
+.card footer > a { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; justify-self: start; border-radius: 999px; padding: 0.2rem 1.15rem; color: white; background: var(--vermillion); font-size: 0.8rem; font-weight: 750; }
+.card footer > a:hover { background: var(--vermillion-dark); }
+.card footer > a:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.visuallyHidden:where(:not(:focus-within, :active)) { position: absolute !important; clip-path: inset(50%) !important; overflow: hidden !important; width: 1px !important; height: 1px !important; margin: -1px !important; padding: 0 !important; border: 0 !important; white-space: nowrap !important; }
+
+@container (min-width: 36rem) {
+  .card header { flex-direction: row; }
+  .breakdown { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@container (min-width: 48rem) {
+  .card { grid-template-columns: minmax(0, 1fr) minmax(18rem, 0.75fr) minmax(14rem, auto); align-items: center; gap: clamp(2rem, 5cqi, 5rem); }
+  .card header { align-self: stretch; flex-direction: column; }
+  .card footer { justify-items: end; text-align: right; }
+  .total { align-items: flex-end; }
+  .card footer > a { justify-self: end; }
+}
+
+@media (pointer: coarse) { .card footer > a { min-height: 3rem; } }

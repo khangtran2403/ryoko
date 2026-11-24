@@ -68,6 +68,8 @@ func newAPIHandler(deps apiDependencies) http.Handler {
 	mux.Handle("DELETE /hotels/{hotelID}/amenities/{amenityID}", adminOnly(deps.amenityHandler.RemoveAmenitiesFromHotel))
 
 	mux.Handle("GET /admin/bookings", adminOnly(deps.adminBookingHandler.ListBookingsForAdmin))
+	mux.Handle("GET /admin/hotels", adminOnly(deps.hotelHandler.ListHotelsForAdmin))
+	mux.Handle("GET /admin/bookings/{bookingID}", adminOnly(deps.adminBookingHandler.GetBookingForAdmin))
 	mux.Handle("GET /admin/bookings/{bookingID}/history", adminOnly(deps.adminBookingHandler.ListBookingHistoryForAdmin))
 	mux.Handle("POST /admin/bookings/{bookingID}/cancel", adminOnly(deps.adminBookingHandler.AdminCancellation))
 	mux.Handle("GET /admin/email-outbox", adminOnly(deps.adminEmailOutboxHandler.List))
@@ -99,6 +101,7 @@ func newAPIHandler(deps apiDependencies) http.Handler {
 		panic("unsupported payment webhook provider: " + deps.paymentProvider)
 	}
 	mux.Handle("POST /me/bookings/{bookingID}/review", deps.authMiddleware.Authenticate(http.HandlerFunc(deps.reviewHandler.CreateReview)))
+	mux.Handle("GET /me/bookings/{bookingID}/review", deps.authMiddleware.Authenticate(http.HandlerFunc(deps.reviewHandler.GetReviewByBookingForUser)))
 	mux.Handle("PUT /me/reviews/{reviewID}", deps.authMiddleware.Authenticate(http.HandlerFunc(deps.reviewHandler.UpdateReviewByUser)))
 	mux.Handle("DELETE /me/reviews/{reviewID}", deps.authMiddleware.Authenticate(http.HandlerFunc(deps.reviewHandler.DeleteReview)))
 

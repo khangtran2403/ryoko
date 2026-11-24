@@ -15,18 +15,20 @@ type Amenity struct {
 }
 
 type Booking struct {
-	ID            int64              `json:"id"`
-	UserID        int64              `json:"user_id"`
-	RoomTypeID    int64              `json:"room_type_id"`
-	CheckIn       pgtype.Date        `json:"check_in"`
-	CheckOut      pgtype.Date        `json:"check_out"`
-	RoomsCount    int32              `json:"rooms_count"`
-	GuestCount    int32              `json:"guest_count"`
-	PricePerNight pgtype.Numeric     `json:"price_per_night"`
-	TotalPrice    pgtype.Numeric     `json:"total_price"`
-	Status        string             `json:"status"`
-	CreatedAt     pgtype.Timestamptz `json:"created_at"`
-	UpdatedAt     pgtype.Timestamptz `json:"updated_at"`
+	ID               int64              `json:"id"`
+	UserID           int64              `json:"user_id"`
+	RoomTypeID       int64              `json:"room_type_id"`
+	CheckIn          pgtype.Date        `json:"check_in"`
+	CheckOut         pgtype.Date        `json:"check_out"`
+	RoomsCount       int32              `json:"rooms_count"`
+	GuestCount       int32              `json:"guest_count"`
+	PricePerNight    pgtype.Numeric     `json:"price_per_night"`
+	TotalPrice       pgtype.Numeric     `json:"total_price"`
+	Status           string             `json:"status"`
+	CreatedAt        pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt        pgtype.Timestamptz `json:"updated_at"`
+	Currency         string             `json:"currency"`
+	PaymentExpiresAt pgtype.Timestamptz `json:"payment_expires_at"`
 }
 
 type BookingIdempotencyKey struct {
@@ -45,6 +47,22 @@ type BookingStatusHistory struct {
 	ChangedByUserID pgtype.Int8        `json:"changed_by_user_id"`
 	Reason          pgtype.Text        `json:"reason"`
 	CreatedAt       pgtype.Timestamptz `json:"created_at"`
+}
+
+type EmailOutbox struct {
+	ID             int64              `json:"id"`
+	BookingID      int64              `json:"booking_id"`
+	EventType      string             `json:"event_type"`
+	RecipientEmail string             `json:"recipient_email"`
+	Payload        []byte             `json:"payload"`
+	Status         string             `json:"status"`
+	Attempts       int32              `json:"attempts"`
+	AvailableAt    pgtype.Timestamptz `json:"available_at"`
+	LockedAt       pgtype.Timestamptz `json:"locked_at"`
+	SentAt         pgtype.Timestamptz `json:"sent_at"`
+	LastError      pgtype.Text        `json:"last_error"`
+	CreatedAt      pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
 }
 
 type Hotel struct {
@@ -80,6 +98,15 @@ type OauthAccount struct {
 	UpdatedAt      pgtype.Timestamptz `json:"updated_at"`
 }
 
+type OauthLoginCode struct {
+	ID         int64              `json:"id"`
+	UserID     int64              `json:"user_id"`
+	CodeHash   []byte             `json:"code_hash"`
+	ExpiresAt  pgtype.Timestamptz `json:"expires_at"`
+	ConsumedAt pgtype.Timestamptz `json:"consumed_at"`
+	CreatedAt  pgtype.Timestamptz `json:"created_at"`
+}
+
 type PasswordResetRequest struct {
 	ID                  int64              `json:"id"`
 	UserID              int64              `json:"user_id"`
@@ -91,6 +118,45 @@ type PasswordResetRequest struct {
 	ResetTokenExpiresAt pgtype.Timestamptz `json:"reset_token_expires_at"`
 	ConsumedAt          pgtype.Timestamptz `json:"consumed_at"`
 	CreatedAt           pgtype.Timestamptz `json:"created_at"`
+}
+
+type Payment struct {
+	ID                     int64              `json:"id"`
+	BookingID              int64              `json:"booking_id"`
+	Provider               string             `json:"provider"`
+	ProviderPaymentID      pgtype.Text        `json:"provider_payment_id"`
+	ProviderIdempotencyKey string             `json:"provider_idempotency_key"`
+	AmountMinor            int64              `json:"amount_minor"`
+	Currency               string             `json:"currency"`
+	Status                 string             `json:"status"`
+	FailureCode            pgtype.Text        `json:"failure_code"`
+	FailureMessage         pgtype.Text        `json:"failure_message"`
+	PaidAt                 pgtype.Timestamptz `json:"paid_at"`
+	RefundedAt             pgtype.Timestamptz `json:"refunded_at"`
+	CreatedAt              pgtype.Timestamptz `json:"created_at"`
+	UpdatedAt              pgtype.Timestamptz `json:"updated_at"`
+	RefundAttempts         int32              `json:"refund_attempts"`
+	RefundAvailableAt      pgtype.Timestamptz `json:"refund_available_at"`
+	RefundLockedAt         pgtype.Timestamptz `json:"refund_locked_at"`
+}
+
+type PaymentRefundAttempt struct {
+	ID             int64              `json:"id"`
+	PaymentID      int64              `json:"payment_id"`
+	AttemptNumber  int32              `json:"attempt_number"`
+	Status         string             `json:"status"`
+	FailureCode    pgtype.Text        `json:"failure_code"`
+	FailureMessage pgtype.Text        `json:"failure_message"`
+	StartedAt      pgtype.Timestamptz `json:"started_at"`
+	CompletedAt    pgtype.Timestamptz `json:"completed_at"`
+}
+
+type PaymentWebhookEvent struct {
+	ID              int64              `json:"id"`
+	Provider        string             `json:"provider"`
+	ProviderEventID string             `json:"provider_event_id"`
+	EventType       string             `json:"event_type"`
+	ReceivedAt      pgtype.Timestamptz `json:"received_at"`
 }
 
 type RefreshToken struct {
@@ -124,6 +190,7 @@ type RoomType struct {
 	TotalRooms    int32              `json:"total_rooms"`
 	IsActive      bool               `json:"is_active"`
 	CreatedAt     pgtype.Timestamptz `json:"created_at"`
+	Currency      string             `json:"currency"`
 }
 
 type RoomTypeAvailability struct {

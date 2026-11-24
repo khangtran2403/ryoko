@@ -13,7 +13,10 @@ import (
 
 const consumeOAuthLoginCode = `-- name: ConsumeOAuthLoginCode :one
 UPDATE oauth_login_codes
-SET consumed_at = $1
+SET consumed_at = GREATEST(
+    $1::timestamptz,
+    created_at
+)
 WHERE id = $2
   AND consumed_at IS NULL
 RETURNING id

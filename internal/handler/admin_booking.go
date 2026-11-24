@@ -17,8 +17,33 @@ import (
 
 type adminBookingService interface {
 	ListBookingsForAdmin(ctx context.Context, input admin_booking.ListBookingsForAdminInput) (admin_booking.ListBookingsForAdminResult, error)
+	GetBookingForAdmin(ctx context.Context, bookingID int64) (sqlc.GetBookingDetailsForAdminRow, error)
 	ListBookingHistoryForAdmin(ctx context.Context, bookingID int64) ([]sqlc.BookingStatusHistory, error)
 }
+
+func (h *AdminBookingHandler) GetBookingForAdmin(w http.ResponseWriter, r *http.Request) {
+	bookingID, err := strconv.ParseInt(r.PathValue("bookingID"), 10, 64)
+	if err != nil || bookingID <= 0 {
+		http.Error(w, "invalid booking ID", http.StatusBadRequest)
+		return
+	}
+	result, err := h.adminBookingService.GetBookingForAdmin(r.Context(), bookingID)
+	if errors.Is(err, admin_booking.ErrBookingNotFound) {
+		http.Error(w, "Booking not found", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		http.Error(w, "Failed to get booking", http.StatusInternalServerError)
+		return
+	}
+	response, err := adminBookingDetailsResponseFromModel(result)
+	if err != nil {
+		http.Error(w, "Failed to format booking", http.StatusInternalServerError)
+		return
+	}
+	writeJSON(w, http.StatusOK, response)
+}
+
 type adminBookingCancellationService interface {
 	CancelBookingAsAdmin(ctx context.Context, input booking.AdminCancellationInput) (sqlc.Booking, error)
 }

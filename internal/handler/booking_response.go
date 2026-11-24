@@ -20,6 +20,7 @@ type BookingResponse struct {
 	GuestCount     int32     `json:"guest_count"`
 	PricePerNight  string    `json:"price_per_night"`
 	TotalPrice     string    `json:"total_price"`
+	Currency       string    `json:"currency"`
 	Status         string    `json:"status"`
 	CreatedAt      time.Time `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
@@ -60,6 +61,7 @@ func bookingResponseFromModel(model sqlc.Booking) (BookingResponse, error) {
 		GuestCount:     model.GuestCount,
 		PricePerNight:  pricePerNight,
 		TotalPrice:     totalPrice,
+		Currency:       model.Currency,
 		Status:         model.Status,
 		CreatedAt:      model.CreatedAt.Time,
 		UpdatedAt:      model.UpdatedAt.Time,

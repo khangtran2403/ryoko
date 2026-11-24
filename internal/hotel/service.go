@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
@@ -11,9 +12,28 @@ import (
 )
 
 var (
-	ErrInvalidHotelID = errors.New("hotel ID must be positive")
-	ErrHotelNotFound  = errors.New("hotel not found")
+	ErrInvalidHotelID  = errors.New("hotel ID must be positive")
+	ErrHotelNotFound   = errors.New("hotel not found")
+	ErrInvalidPage     = errors.New("page must be positive")
+	ErrInvalidPageSize = errors.New("page size must be between 1 and 100")
 )
+
+type AdminHotelListInput struct {
+	Search   string
+	Page     int32
+	PageSize int32
+}
+
+type AdminHotelPagination struct {
+	Page     int32 `json:"page"`
+	PageSize int32 `json:"page_size"`
+	HasMore  bool  `json:"has_more"`
+}
+
+type AdminHotelList struct {
+	Hotels     []sqlc.Hotel
+	Pagination AdminHotelPagination
+}
 
 type HotelResponse struct {
 	ID            int64                         `json:"id"`
@@ -99,4 +119,37 @@ func (s *Service) DeactivateHotel(ctx context.Context, hotelID int64) error {
 	}
 
 	return nil
+}
+
+func (s *Service) ListHotelsForAdmin(ctx context.Context, input AdminHotelListInput) (AdminHotelList, error) {
+	if input.Page <= 0 {
+		return AdminHotelList{}, ErrInvalidPage
+	}
+	if input.PageSize <= 0 || input.PageSize > 100 {
+		return AdminHotelList{}, ErrInvalidPageSize
+	}
+
+	rows, err := s.queries.ListHotelsForAdmin(ctx, sqlc.ListHotelsForAdminParams{
+		Search:       strings.TrimSpace(input.Search),
+		ResultLimit:  int64(input.PageSize) + 1,
+		ResultOffset: int64(input.Page-1) * int64(input.PageSize),
+	})
+	if err != nil {
+		return AdminHotelList{}, fmt.Errorf("list hotels for admin: %w", err)
+	}
+
+	hasMore := len(rows) > int(input.PageSize)
+	if hasMore {
+		rows = rows[:input.PageSize]
+	}
+	if rows == nil {
+		rows = []sqlc.Hotel{}
+	}
+
+	return AdminHotelList{
+		Hotels: rows,
+		Pagination: AdminHotelPagination{
+			Page: input.Page, PageSize: input.PageSize, HasMore: hasMore,
+		},
+	}, nil
 }

@@ -1,0 +1,82 @@
+.page { width: min(92rem, calc(100% - 9vw)); margin: 0 auto; padding: 4rem 0 8rem; }
+.heading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; padding-bottom: 2.5rem; }
+.heading p, .eyebrow { margin: 0 0 0.8rem; color: var(--vermillion); font-size: 0.68rem; font-weight: 750; letter-spacing: 0.18em; text-transform: uppercase; }
+.heading h1 { max-width: 15ch; margin: 0; font-family: var(--font-serif); font-size: clamp(3.2rem, 7vw, 7rem); font-weight: 450; letter-spacing: -0.055em; line-height: 0.92; }
+.heading > div > span { display: block; margin-top: 1.2rem; color: var(--ink-muted); }
+.rating { display: flex; flex-direction: column; align-items: flex-end; }
+.rating strong { font-family: var(--font-serif); font-size: 2.5rem; font-weight: 500; }
+.rating span { color: var(--ink-muted); font-size: 0.75rem; }
+.overview { display: grid; grid-template-columns: 0.8fr 1.2fr; gap: 10vw; padding: 7rem 0; border-bottom: 1px solid var(--line-soft); }
+.overview h2, .rooms h2, .reviews h2 { max-width: 12ch; margin: 0; font-family: var(--font-serif); font-size: clamp(2.5rem, 4vw, 4.5rem); font-weight: 450; letter-spacing: -0.04em; line-height: 1; }
+.rooms h2:focus-visible { outline: 3px solid var(--vermillion); outline-offset: 0.35rem; }
+.overview > div:last-child > p { max-width: 42rem; margin: 0; color: var(--ink-muted); font-family: var(--font-serif); font-size: 1.35rem; line-height: 1.75; }
+.amenities { display: flex; flex-wrap: wrap; gap: 0.6rem; margin: 2rem 0 0; padding: 0; list-style: none; }
+.amenities li { padding: 0.65rem 0.9rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.75rem; }
+
+.rooms { padding-top: 7rem; }
+.rooms > header { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin-bottom: 3rem; }
+.rooms > header > p { margin: 0; color: var(--ink-muted); font-size: 0.8rem; }
+.resultCount { margin: 0 0 1rem; color: var(--ink-muted); font-size: 0.78rem; font-weight: 700; }
+.roomList { margin: 0; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+.roomStatus, .reviewStatus { padding: 4rem; border: 1px solid var(--line-soft); color: var(--ink-muted); text-align: center; }
+.roomStatus a, .roomStatus button, .reviewStatus button { min-height: 2.75rem; border: 0; padding-inline: 0.5rem; color: var(--vermillion); background: transparent; cursor: pointer; font: inherit; font-weight: 700; }
+.roomStatus a:focus-visible, .roomStatus button:focus-visible, .reviewStatus button:focus-visible { outline: 3px solid var(--vermillion); outline-offset: 3px; }
+
+.progressStatus { min-height: 12rem; display: flex; align-items: center; justify-content: center; gap: 0.9rem; border: 1px solid var(--line-soft); color: var(--ink-muted); }
+.progressStatus progress, .message progress { inline-size: 4rem; accent-color: var(--vermillion); }
+.progressStatus p, .message p { margin: 0; }
+
+.reviews { margin-top: 7rem; padding-top: 7rem; border-top: 1px solid var(--line-soft); }
+.reviews > header { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin-bottom: 3rem; }
+.reviewScore { display: flex; flex-direction: column; align-items: flex-end; }
+.reviewScore strong { font-family: var(--font-serif); font-size: 2.8rem; font-weight: 450; }
+.reviewScore span { color: var(--ink-muted); font-size: 0.75rem; }
+.reviewPageHeading { margin: 0 0 1rem; font-family: var(--font-serif); font-size: 1.4rem; font-weight: 500; }
+.reviewPageHeading:focus-visible { outline: 3px solid var(--vermillion); outline-offset: 0.35rem; }
+.reviewList { display: grid; grid-template-columns: repeat(2, 1fr); margin: 0; padding: 0; border-top: 1px solid var(--line); list-style: none; }
+.reviewList article { min-height: 15rem; display: flex; flex-direction: column; padding: 2rem; border-bottom: 1px solid var(--line); }
+.reviewList li:nth-child(odd) article { padding-left: 0; border-right: 1px solid var(--line); }
+.reviewMeta { display: flex; justify-content: space-between; gap: 1rem; }
+.reviewStars > span:first-child { color: #a85d16; letter-spacing: 0.1em; }
+.reviewStars i { color: #8a8274; font-style: normal; }
+.reviewMeta time { color: var(--ink-faint); font-size: 0.72rem; }
+.reviewList blockquote { flex: 1; margin: 1.5rem 0; font-family: var(--font-serif); font-size: 1.25rem; line-height: 1.6; }
+.reviewList footer { display: flex; flex-direction: column; gap: 0.25rem; font-size: 0.75rem; }
+.reviewList footer span { color: var(--ink-muted); }
+.reviewPagination { display: flex; justify-content: center; align-items: center; gap: 1.5rem; margin-top: 2rem; }
+.reviewPagination a, .reviewPagination > span[aria-disabled="true"] { min-height: 2.75rem; display: inline-flex; align-items: center; padding: 0 0.5rem; color: var(--vermillion); font-weight: 700; }
+.reviewPagination a:focus-visible { outline: 3px solid var(--vermillion); outline-offset: 3px; }
+.reviewPagination > span[aria-disabled="true"] { color: var(--ink-faint); }
+.reviewPagination > span[aria-current="page"] { color: var(--ink-muted); font-size: 0.75rem; font-weight: 700; }
+
+.message { min-height: 65vh; display: grid; place-content: center; justify-items: center; gap: 0.8rem; padding: 2rem; text-align: center; }
+.message h1 { font-family: var(--font-serif); font-size: 3rem; font-weight: 500; }
+.message a { color: var(--vermillion); font-weight: 700; }
+
+.visuallyHidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+@media (max-width: 750px) {
+  .page { width: calc(100% - 2.5rem); padding-top: 2.5rem; }
+  .heading { align-items: flex-start; flex-direction: column; }
+  .rating { align-items: flex-start; }
+  .overview { grid-template-columns: 1fr; padding: 4.5rem 0; }
+  .rooms { padding-top: 4.5rem; }
+  .rooms > header, .reviews > header { align-items: flex-start; flex-direction: column; }
+  .progressStatus { align-items: center; flex-direction: column; }
+  .reviews { margin-top: 4.5rem; padding-top: 4.5rem; }
+  .reviewScore { align-items: flex-start; }
+  .reviewList { grid-template-columns: 1fr; }
+  .reviewList article, .reviewList li:nth-child(odd) article { padding: 2rem 0; border-right: 0; }
+  .reviewMeta { align-items: flex-start; flex-direction: column; }
+  .reviewPagination { gap: 0.6rem; }
+}

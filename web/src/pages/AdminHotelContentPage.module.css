@@ -1,0 +1,45 @@
+.page { min-width: 0; }
+.back { display: inline-block; margin-bottom: 2rem; color: var(--ink-muted); font-size: 0.75rem; font-weight: 700; }
+.heading { padding-bottom: 2rem; border-bottom: 1px solid var(--line-soft); }
+.heading p, .sectionHeading p { margin: 0 0 0.55rem; color: var(--vermillion); font-size: 0.65rem; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; }
+.heading h1 { max-width: 15ch; margin: 0; font-family: var(--font-serif); font-size: clamp(2.8rem, 5vw, 5rem); font-weight: 450; letter-spacing: -0.05em; line-height: 0.95; }
+.heading span { display: block; max-width: 42rem; margin-top: 0.9rem; color: var(--ink-muted); font-size: 0.8rem; line-height: 1.5; }
+.section { margin-top: 2.5rem; }
+.sectionHeading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; margin-bottom: 1.25rem; }
+.sectionHeading h2 { margin: 0; font-family: var(--font-serif); font-size: 2.25rem; font-weight: 500; }
+.sectionHeading > div > span { display: block; max-width: 38rem; margin-top: 0.45rem; color: var(--ink-muted); font-size: 0.72rem; line-height: 1.5; }
+.addImage { width: min(28rem, 100%); display: flex; align-items: end; gap: 0.6rem; }
+.addImage label, .amenityForms label { flex: 1; display: grid; gap: 0.4rem; }
+.addImage label span, .amenityForms label span { color: var(--ink-muted); font-size: 0.67rem; font-weight: 700; }
+.addImage input, .amenityForms input, .amenityForms select { width: 100%; height: 2.7rem; padding: 0 0.7rem; border: 1px solid var(--line); border-radius: 0.35rem; color: var(--ink); background: var(--paper); }
+.addImage button, .amenityForms button { height: 2.7rem; padding: 0 0.85rem; border: 0; border-radius: 999px; color: white; background: var(--ink); cursor: pointer; font-weight: 750; white-space: nowrap; }
+.addImage button:disabled, .amenityForms button:disabled { cursor: wait; opacity: 0.55; }
+.gallery { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; }
+.gallery article { overflow: hidden; border: 1px solid var(--line-soft); background: rgba(255,255,255,0.3); }
+.gallery article.primaryImage { border-color: var(--vermillion); }
+.imageFrame { position: relative; aspect-ratio: 4 / 3; overflow: hidden; background: var(--paper-deep); }
+.imageFrame img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.imageFrame > span { position: absolute; top: 0.7rem; left: 0.7rem; padding: 0.35rem 0.55rem; border-radius: 999px; color: white; background: var(--vermillion); font-size: 0.61rem; font-weight: 750; text-transform: uppercase; }
+.imageMeta { display: flex; justify-content: space-between; align-items: center; gap: 0.7rem; min-height: 3.2rem; padding: 0.75rem; }
+.imageMeta > a { color: var(--vermillion); font-size: 0.68rem; font-weight: 750; }
+.imageMeta > div:not(.confirm) { display: flex; gap: 0.65rem; }
+.imageMeta button { padding: 0; border: 0; color: var(--ink-muted); background: transparent; cursor: pointer; font-size: 0.66rem; font-weight: 700; }
+.confirm { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.45rem 0.65rem; }
+.confirm span { flex-basis: 100%; max-width: 16rem; color: #8d2d20; font-size: 0.62rem; text-align: right; }
+.confirm button:first-of-type { color: #8d2d20; }
+.amenityLayout { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+.amenityLayout > div { padding: 1.25rem; border: 1px solid var(--line-soft); background: rgba(255,255,255,0.3); }
+.amenityLayout h3 { margin: 0 0 1rem; font-family: var(--font-serif); font-size: 1.4rem; font-weight: 500; }
+.attached { display: flex; flex-wrap: wrap; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
+.attached li { display: flex; align-items: center; gap: 0.55rem; padding: 0.5rem 0.65rem; border: 1px solid var(--line); border-radius: 999px; font-size: 0.72rem; }
+.attached button { padding: 0; border: 0; color: var(--vermillion); background: transparent; cursor: pointer; font-size: 0.62rem; font-weight: 700; }
+.amenityForms { display: grid; align-content: start; gap: 1rem; }
+.amenityForms form { display: flex; align-items: end; gap: 0.6rem; }
+.empty { display: grid; min-height: 7rem; place-content: center; padding: 1rem; border: 1px dashed var(--line); color: var(--ink-muted); font-size: 0.75rem; text-align: center; }
+.error { margin-top: 1rem; padding: 0.8rem; color: #8d2d20; background: #fff1ec; font-size: 0.75rem; }
+.state { min-height: 60vh; display: grid; place-content: center; justify-items: center; text-align: center; }
+.state h1 { font-family: var(--font-serif); font-size: 3rem; font-weight: 450; }
+.state a { color: var(--vermillion); font-weight: 700; }
+@media (max-width: 1050px) { .gallery { grid-template-columns: repeat(2, minmax(0, 1fr)); }.sectionHeading { align-items: flex-start; flex-direction: column; }.addImage { width: 100%; } }
+@media (max-width: 750px) { .amenityLayout { grid-template-columns: 1fr; }.gallery { grid-template-columns: 1fr; } }
+@media (max-width: 520px) { .addImage, .amenityForms form { align-items: stretch; flex-direction: column; }.addImage button, .amenityForms button { width: 100%; }.imageMeta { align-items: flex-start; flex-direction: column; }.confirm { justify-content: flex-start; }.confirm span { text-align: left; } }

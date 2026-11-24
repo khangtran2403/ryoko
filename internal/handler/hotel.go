@@ -17,6 +17,7 @@ import (
 type hotelService interface {
 	GetHotelDetailsByID(ctx context.Context, hotelID int64) (hotel.HotelResponse, error)
 	DeactivateHotel(ctx context.Context, hotelID int64) error
+	ListHotelsForAdmin(ctx context.Context, input hotel.AdminHotelListInput) (hotel.AdminHotelList, error)
 }
 type HotelHandler struct {
 	queries *sqlc.Queries
@@ -123,6 +124,42 @@ func (h *HotelHandler) ListHotelsByCity(w http.ResponseWriter, r *http.Request) 
 	w.Header().Set("Content-Type", "application/json")
 	w.WriteHeader(http.StatusOK)
 	json.NewEncoder(w).Encode(hotels)
+}
+
+func (h *HotelHandler) ListHotelsForAdmin(w http.ResponseWriter, r *http.Request) {
+	query := r.URL.Query()
+	page := int32(1)
+	pageSize := int32(20)
+
+	if rawPage := query.Get("page"); rawPage != "" {
+		parsed, err := strconv.ParseInt(rawPage, 10, 32)
+		if err != nil || parsed <= 0 {
+			http.Error(w, "page must be a positive integer", http.StatusBadRequest)
+			return
+		}
+		page = int32(parsed)
+	}
+	if rawPageSize := query.Get("page_size"); rawPageSize != "" {
+		parsed, err := strconv.ParseInt(rawPageSize, 10, 32)
+		if err != nil || parsed <= 0 || parsed > 100 {
+			http.Error(w, "page_size must be between 1 and 100", http.StatusBadRequest)
+			return
+		}
+		pageSize = int32(parsed)
+	}
+
+	result, err := h.service.ListHotelsForAdmin(r.Context(), hotel.AdminHotelListInput{
+		Search: query.Get("q"), Page: page, PageSize: pageSize,
+	})
+	if err != nil {
+		http.Error(w, "failed to list hotels", http.StatusInternalServerError)
+		return
+	}
+
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(map[string]any{
+		"hotels": result.Hotels, "pagination": result.Pagination,
+	})
 }
 func (h *HotelHandler) UpdateHotel(w http.ResponseWriter, r *http.Request) {
 	var req CreateHotelRequest

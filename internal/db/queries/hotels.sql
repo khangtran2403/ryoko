@@ -16,6 +16,20 @@ WHERE city = $1
   AND is_active = true
 ORDER BY name, id;
 
+-- name: ListHotelsForAdmin :many
+SELECT *
+FROM hotels
+WHERE is_active = true
+  AND (
+    sqlc.arg(search)::text = ''
+    OR name ILIKE '%' || sqlc.arg(search)::text || '%'
+    OR city ILIKE '%' || sqlc.arg(search)::text || '%'
+    OR address ILIKE '%' || sqlc.arg(search)::text || '%'
+  )
+ORDER BY created_at DESC, id DESC
+LIMIT sqlc.arg(result_limit)::bigint
+OFFSET sqlc.arg(result_offset)::bigint;
+
 -- name: UpdateHotel :one
 UPDATE hotels
 SET
@@ -40,7 +54,8 @@ WITH available_room_types AS (
     SELECT
         rt.id,
         rt.hotel_id,
-        rt.price_per_night
+        rt.price_per_night,
+        rt.currency
     FROM room_types AS rt
     LEFT JOIN room_type_availability AS rta
         ON rta.room_type_id = rt.id
@@ -69,6 +84,10 @@ matching_hotels AS (
         hi.image_url AS primary_image_url,
         MIN(art.price_per_night)::numeric(10, 2)
             AS starting_price,
+        (ARRAY_AGG(
+            art.currency
+            ORDER BY art.price_per_night, art.id
+        ))[1]::text AS currency,
         COUNT(art.id)::int
             AS available_room_type_count
     FROM hotels AS h

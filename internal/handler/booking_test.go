@@ -323,8 +323,8 @@ func TestBookingHandlerGetBookingByUserID(t *testing.T) {
 	if err := json.NewDecoder(recorder.Body).Decode(&response); err != nil {
 		t.Fatalf("decode response: %v", err)
 	}
-	if response.ID != 88 {
-		t.Errorf("response booking ID = %d, want 88", response.ID)
+	if response.ID != 88 || response.Currency != "USD" {
+		t.Errorf("response = %+v, want booking ID 88 in USD", response)
 	}
 }
 
@@ -1181,6 +1181,7 @@ func bookingTestModel(id, userID, roomTypeID int64, status string) sqlc.Booking 
 		GuestCount:    2,
 		PricePerNight: pricePerNight,
 		TotalPrice:    totalPrice,
+		Currency:      "USD",
 		Status:        status,
 		CreatedAt:     pgtype.Timestamptz{Time: time.Date(2026, time.September, 1, 10, 0, 0, 0, time.UTC), Valid: true},
 		UpdatedAt:     pgtype.Timestamptz{Time: time.Date(2026, time.September, 1, 10, 0, 0, 0, time.UTC), Valid: true},

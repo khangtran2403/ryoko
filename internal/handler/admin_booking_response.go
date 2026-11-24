@@ -24,6 +24,7 @@ type AdminBookingResponse struct {
 	GuestCount     int32     `json:"guest_count"`
 	PricePerNight  string    `json:"price_per_night"`
 	TotalPrice     string    `json:"total_price"`
+	Currency       string    `json:"currency"`
 	Status         string    `json:"status"`
 	CreatedAt      time.Time `json:"created_at"`
 	UpdatedAt      time.Time `json:"updated_at"`
@@ -73,9 +74,34 @@ func adminbookingResponseFromModel(model sqlc.ListBookingsForAdminRow) (AdminBoo
 		GuestCount:     model.GuestCount,
 		PricePerNight:  pricePerNight,
 		TotalPrice:     totalPrice,
+		Currency:       model.Currency,
 		Status:         model.Status,
 		CreatedAt:      model.CreatedAt.Time,
 		UpdatedAt:      model.UpdatedAt.Time,
+	}, nil
+}
+
+func adminBookingDetailsResponseFromModel(model sqlc.GetBookingDetailsForAdminRow) (AdminBookingResponse, error) {
+	if !model.CheckIn.Valid || !model.CheckOut.Valid || model.NumberOfNights <= 0 {
+		return AdminBookingResponse{}, fmt.Errorf("invalid stored booking dates")
+	}
+	pricePerNight, err := numericString(model.PricePerNight)
+	if err != nil {
+		return AdminBookingResponse{}, fmt.Errorf("format price per night: %w", err)
+	}
+	totalPrice, err := numericString(model.TotalPrice)
+	if err != nil {
+		return AdminBookingResponse{}, fmt.Errorf("format total price: %w", err)
+	}
+	return AdminBookingResponse{
+		BookingID: model.BookingID, UserID: model.UserID,
+		CustomerName: model.CustomerName, CustomerEmail: model.CustomerEmail,
+		RoomTypeID: model.RoomTypeID, RoomTypeName: model.RoomTypeName,
+		HotelID: model.HotelID, HotelName: model.HotelName,
+		CheckIn: model.CheckIn.Time.Format(time.DateOnly), CheckOut: model.CheckOut.Time.Format(time.DateOnly),
+		NumberOfNights: int(model.NumberOfNights), RoomsCount: model.RoomsCount, GuestCount: model.GuestCount,
+		PricePerNight: pricePerNight, TotalPrice: totalPrice, Currency: model.Currency,
+		Status: model.Status, CreatedAt: model.CreatedAt.Time, UpdatedAt: model.UpdatedAt.Time,
 	}, nil
 }
 

@@ -117,6 +117,44 @@ func (q *Queries) GetHotelReviewSummary(ctx context.Context, hotelID int64) (Get
 	return i, err
 }
 
+const getReviewByBookingForUser = `-- name: GetReviewByBookingForUser :one
+SELECT
+    r.id,
+    r.booking_id,
+    r.rating,
+    r.comment,
+    r.created_at,
+    r.updated_at,
+    r.edited_at,
+    r.deleted_at
+FROM reviews AS r
+JOIN bookings AS b
+    ON b.id = r.booking_id
+WHERE r.booking_id = $1
+  AND b.user_id = $2
+`
+
+type GetReviewByBookingForUserParams struct {
+	BookingID int64 `json:"booking_id"`
+	UserID    int64 `json:"user_id"`
+}
+
+func (q *Queries) GetReviewByBookingForUser(ctx context.Context, arg GetReviewByBookingForUserParams) (Review, error) {
+	row := q.db.QueryRow(ctx, getReviewByBookingForUser, arg.BookingID, arg.UserID)
+	var i Review
+	err := row.Scan(
+		&i.ID,
+		&i.BookingID,
+		&i.Rating,
+		&i.Comment,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.EditedAt,
+		&i.DeletedAt,
+	)
+	return i, err
+}
+
 const getReviewByID = `-- name: GetReviewByID :one
 SELECT
     r.id,

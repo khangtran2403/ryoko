@@ -307,6 +307,60 @@ func TestCancelBookingRestoresAvailabilityExactlyOnce(t *testing.T) {
 	assertBookingEmailEvent(t, pool, created.ID, "booking_cancelled", 1)
 }
 
+func TestCancelPendingPaymentBookingExpiresPaymentWithoutRefund(t *testing.T) {
+	pool, service := newBookingIntegrationService(t)
+	userID, roomTypeID := insertBookingFixtures(t, pool, 2)
+	input := futureBookingInput(userID, roomTypeID, 1)
+
+	created, err := service.CreateBooking(context.Background(), input)
+	if err != nil {
+		t.Fatalf("CreateBooking() error = %v", err)
+	}
+	if created.Status != "pending_payment" {
+		t.Fatalf("created status = %q, want pending_payment", created.Status)
+	}
+	assertAvailabilityRange(t, pool, roomTypeID, 3, 1, 1)
+
+	cancelled, err := service.CancelBooking(context.Background(), created.ID, userID)
+	if err != nil {
+		t.Fatalf("CancelBooking() error = %v", err)
+	}
+	if cancelled.Status != "cancelled" {
+		t.Errorf("cancelled status = %q, want cancelled", cancelled.Status)
+	}
+	assertPaymentStatusForBooking(t, pool, created.ID, "expired")
+	assertAvailabilityRange(t, pool, roomTypeID, 3, 0, 0)
+	assertBookingEmailEvent(t, pool, created.ID, "booking_cancelled", 1)
+
+	var fromStatus, toStatus string
+	if err := pool.QueryRow(
+		context.Background(),
+		`SELECT from_status, to_status
+		 FROM booking_status_history
+		 WHERE booking_id = $1
+		 ORDER BY created_at DESC, id DESC
+		 LIMIT 1`,
+		created.ID,
+	).Scan(&fromStatus, &toStatus); err != nil {
+		t.Fatalf("query cancellation history: %v", err)
+	}
+	if fromStatus != "pending_payment" || toStatus != "cancelled" {
+		t.Errorf("history transition = %q -> %q, want pending_payment -> cancelled", fromStatus, toStatus)
+	}
+
+	var refundAttempts int32
+	if err := pool.QueryRow(
+		context.Background(),
+		"SELECT refund_attempts FROM payments WHERE booking_id = $1",
+		created.ID,
+	).Scan(&refundAttempts); err != nil {
+		t.Fatalf("query refund attempts: %v", err)
+	}
+	if refundAttempts != 0 {
+		t.Errorf("refund attempts = %d, want 0", refundAttempts)
+	}
+}
+
 func TestAdminCancellationRestoresAvailabilityAndRecordsAuditActor(t *testing.T) {
 	pool, service := newBookingIntegrationService(t)
 	userID, roomTypeID := insertBookingFixtures(t, pool, 2)

@@ -18,27 +18,43 @@ import (
 )
 
 type fakeReviewService struct {
-	createCalled bool
-	createInput  review.CreateReview
-	createResult sqlc.Review
-	createErr    error
-	getCalled    bool
-	getReviewID  int64
-	getResult    sqlc.GetReviewByIDRow
-	getErr       error
-	listCalled   bool
-	listInput    review.ListReviewsByHotelInput
-	listResult   review.HotelReviewResult
-	listErr      error
-	updateCalled bool
-	updateInput  review.UpdateReviewInput
-	updateResult sqlc.Review
-	updateErr    error
-	deleteCalled bool
-	deleteID     int64
-	deleteUserID int64
-	deleteResult int64
-	deleteErr    error
+	createCalled       bool
+	createInput        review.CreateReview
+	createResult       sqlc.Review
+	createErr          error
+	getCalled          bool
+	getReviewID        int64
+	getResult          sqlc.GetReviewByIDRow
+	getErr             error
+	getByBookingCalled bool
+	getByBookingID     int64
+	getByBookingUserID int64
+	getByBookingResult sqlc.Review
+	getByBookingErr    error
+	listCalled         bool
+	listInput          review.ListReviewsByHotelInput
+	listResult         review.HotelReviewResult
+	listErr            error
+	updateCalled       bool
+	updateInput        review.UpdateReviewInput
+	updateResult       sqlc.Review
+	updateErr          error
+	deleteCalled       bool
+	deleteID           int64
+	deleteUserID       int64
+	deleteResult       int64
+	deleteErr          error
+}
+
+func (f *fakeReviewService) GetReviewByBookingForUser(
+	_ context.Context,
+	bookingID int64,
+	userID int64,
+) (sqlc.Review, error) {
+	f.getByBookingCalled = true
+	f.getByBookingID = bookingID
+	f.getByBookingUserID = userID
+	return f.getByBookingResult, f.getByBookingErr
 }
 
 func (f *fakeReviewService) UpdateReviewByUser(
@@ -130,6 +146,43 @@ func TestReviewHandlerCreateReview(t *testing.T) {
 	}
 	if response.ID != 91 {
 		t.Errorf("response review ID = %d, want 91", response.ID)
+	}
+}
+
+func TestReviewHandlerGetReviewByBookingForUser(t *testing.T) {
+	service := &fakeReviewService{getByBookingResult: sqlc.Review{ID: 91, BookingID: 77, Rating: 5}}
+	mux, token := newReviewTestMux(t, service, 42)
+
+	recorder := performReviewRequest(mux, http.MethodGet, token, "/me/bookings/77/review", "")
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want 200; body = %q", recorder.Code, recorder.Body.String())
+	}
+	if !service.getByBookingCalled || service.getByBookingID != 77 || service.getByBookingUserID != 42 {
+		t.Errorf("get call = {called:%v booking:%d user:%d}, want {true 77 42}", service.getByBookingCalled, service.getByBookingID, service.getByBookingUserID)
+	}
+}
+
+func TestReviewHandlerGetReviewByBookingForUserMapsErrors(t *testing.T) {
+	tests := []struct {
+		name       string
+		path       string
+		err        error
+		wantStatus int
+	}{
+		{name: "invalid ID", path: "/me/bookings/nope/review", wantStatus: http.StatusBadRequest},
+		{name: "not found", path: "/me/bookings/77/review", err: review.ErrReviewNotFound, wantStatus: http.StatusNotFound},
+		{name: "unexpected", path: "/me/bookings/77/review", err: errors.New("database unavailable"), wantStatus: http.StatusInternalServerError},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			service := &fakeReviewService{getByBookingErr: tt.err}
+			mux, token := newReviewTestMux(t, service, 42)
+			recorder := performReviewRequest(mux, http.MethodGet, token, tt.path, "")
+			if recorder.Code != tt.wantStatus {
+				t.Errorf("status = %d, want %d", recorder.Code, tt.wantStatus)
+			}
+		})
 	}
 }
 
@@ -565,6 +618,10 @@ func newReviewTestMux(t *testing.T, service reviewService, userID int64) (*http.
 	mux.Handle(
 		"POST /me/bookings/{bookingID}/review",
 		authMiddleware.Authenticate(http.HandlerFunc(handler.CreateReview)),
+	)
+	mux.Handle(
+		"GET /me/bookings/{bookingID}/review",
+		authMiddleware.Authenticate(http.HandlerFunc(handler.GetReviewByBookingForUser)),
 	)
 	mux.HandleFunc("GET /reviews/{reviewID}", handler.GetReviewByID)
 	mux.HandleFunc("GET /hotels/{hotelID}/reviews", handler.ListReviewByHotel)

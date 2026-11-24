@@ -1,0 +1,21 @@
+.page { min-width: 0; }.back { display: inline-block; margin-bottom: 2rem; color: var(--ink-muted); font-size: 0.75rem; font-weight: 700; }
+.heading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; padding-bottom: 2rem; border-bottom: 1px solid var(--line-soft); }
+.heading p { margin: 0 0 0.45rem; color: var(--vermillion); font-size: 0.65rem; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; }
+.heading h1 { margin: 0; font-family: var(--font-serif); font-size: clamp(2.8rem, 5vw, 4.8rem); font-weight: 450; letter-spacing: -0.05em; }
+.heading > div > span { color: var(--ink-muted); font-size: 0.78rem; }
+.status, .attemptStatus { padding: 0.4rem 0.6rem; border-radius: 999px; background: var(--paper-deep); font-size: 0.64rem; font-weight: 750; text-transform: capitalize; }
+.succeeded { color: #215a46; background: #dcebe3; }.refunded { color: #43555b; background: #dfe7e8; }.refund_pending, .pending { color: #825a18; background: #f2e7c9; }.expired, .failed { color: #7c3c34; background: #f1ded9; }
+.grid { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 1.25rem; margin-top: 2rem; }
+.card { align-self: start; padding: 1.5rem; border: 1px solid var(--line-soft); background: rgba(255,255,255,0.3); }
+.card h2 { margin: 0 0 1.2rem; font-family: var(--font-serif); font-size: 1.65rem; font-weight: 500; }
+.card > p { color: var(--ink-muted); font-size: 0.75rem; }
+.card dl { margin: 0; }.card dl > div { display: flex; justify-content: space-between; gap: 2rem; padding: 0.75rem 0; border-bottom: 1px solid var(--line-soft); font-size: 0.74rem; }
+.card dt { color: var(--ink-muted); }.card dd { max-width: 65%; margin: 0; overflow-wrap: anywhere; text-align: right; font-weight: 650; }.card dd small { display: block; margin-top: 0.2rem; color: var(--ink-faint); font-weight: 500; }
+.links { margin-top: 1rem; }.links a { color: var(--vermillion); font-size: 0.72rem; font-weight: 750; }
+.failure, .error { display: grid; gap: 0.3rem; margin-top: 1rem; padding: 0.8rem; color: #8d2d20; background: #fff1ec; font-size: 0.72rem; }
+.retry { margin-top: 1rem; padding: 0.7rem 0.9rem; border: 1px solid #b8675d; border-radius: 999px; color: #8d2d20; background: transparent; cursor: pointer; font-weight: 750; }
+.confirm { display: grid; gap: 0.5rem; margin-top: 1rem; padding: 1rem; background: #fff1ec; }.confirm > strong { color: #7c3c34; }.confirm > span { color: #7c5149; font-size: 0.7rem; line-height: 1.45; }.confirm > div { display: flex; gap: 0.7rem; margin-top: 0.3rem; }.confirm button { border: 0; border-radius: 999px; padding: 0.6rem 0.75rem; color: white; background: #8d2d20; cursor: pointer; font-weight: 700; }.confirm button + button { color: var(--ink-muted); border: 1px solid var(--line); background: transparent; }
+.attempts { display: grid; gap: 0; margin: 0; padding: 0; list-style: none; }.attempts li { display: grid; gap: 0.35rem; padding: 0 0 1.1rem 1rem; border-left: 1px solid var(--line); }.attempts li:last-child { padding-bottom: 0; }.attempts li > div { display: flex; justify-content: space-between; align-items: center; }.attempts li strong { font-size: 0.75rem; }.attempts time, .attempts li > span { color: var(--ink-muted); font-size: 0.66rem; line-height: 1.4; }
+.attemptPages { display: flex; justify-content: center; align-items: center; gap: 0.7rem; margin-top: 1.3rem; font-size: 0.68rem; }.attemptPages button { border: 0; color: var(--vermillion); background: transparent; cursor: pointer; }.attemptPages button:disabled { opacity: 0.35; }
+.state { min-height: 60vh; display: grid; place-content: center; justify-items: center; text-align: center; }.state h1 { font-family: var(--font-serif); font-size: 3rem; font-weight: 450; }.state a { color: var(--vermillion); font-weight: 700; }
+@media (max-width: 900px) { .grid { grid-template-columns: 1fr; } } @media (max-width: 600px) { .heading { align-items: flex-start; flex-direction: column; }.card dl > div { align-items: flex-start; flex-direction: column; gap: 0.3rem; }.card dd { max-width: 100%; text-align: left; } }

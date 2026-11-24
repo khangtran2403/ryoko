@@ -1,0 +1,92 @@
+.page { width: min(92rem, calc(100% - 9vw)); margin: 0 auto; padding: 3rem 0 7rem; }
+.searchBar { padding-bottom: 4.5rem; border-bottom: 1px solid var(--line-soft); }
+.heading { display: flex; justify-content: space-between; align-items: end; gap: 2rem; padding: 4.5rem 0 2.5rem; }
+.eyebrow { margin: 0 0 0.8rem; color: var(--vermillion); font-size: 0.68rem; font-weight: 750; letter-spacing: 0.18em; text-transform: uppercase; }
+.heading h1, .invalid h1 { margin: 0; font-family: var(--font-serif); font-size: clamp(3rem, 6vw, 6rem); font-weight: 450; letter-spacing: -0.05em; line-height: 0.95; }
+.heading > div > p:last-child { margin: 1rem 0 0; color: var(--ink-muted); }
+.sort { display: flex; align-items: center; gap: 0.8rem; color: var(--ink-muted); font-size: 0.78rem; }
+.sort select { min-height: 2.75rem; border: 0; border-bottom: 1px solid var(--line); padding: 0.55rem 1.5rem 0.55rem 0; color: var(--ink); background: transparent; font: inherit; font-size: max(1rem, 1em); font-weight: 650; }
+.sort select:focus-visible { outline: 3px solid var(--vermillion); outline-offset: 3px; }
+
+.results { min-height: 22rem; }
+.resultsHeading { margin: 0 0 1.5rem; font-family: var(--font-serif); font-size: clamp(1.5rem, 2.5vw, 2.2rem); font-weight: 500; }
+.resultsHeading:focus-visible, .status h2:focus-visible { outline: 3px solid var(--vermillion); outline-offset: 0.35rem; }
+.grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3.5rem 1.5rem; margin: 0; padding: 0; list-style: none; }
+.card a { display: block; min-height: 100%; }
+.card a:focus-visible { outline: 3px solid var(--vermillion); outline-offset: 5px; }
+.image { aspect-ratio: 4 / 3; overflow: hidden; background: #d3d9d3; }
+.image > * { width: 100%; height: 100%; }
+.image img { width: 100%; height: 100%; display: block; object-fit: cover; transition: transform 500ms ease; }
+.card:hover img { transform: scale(1.035); }
+.placeholder { display: grid; place-items: center; background: linear-gradient(145deg, #a8b9b2, #506b68); }
+.placeholder span { color: rgba(255,255,255,0.8); font-family: var(--font-serif); font-size: 3.5rem; }
+.cardBody { display: grid; grid-template-columns: 1fr auto; gap: 1rem; padding-top: 1.15rem; }
+.cardBody p { margin: 0 0 0.35rem; color: var(--vermillion); font-size: 0.65rem; font-weight: 750; letter-spacing: 0.14em; text-transform: uppercase; }
+.cardBody h3 { margin: 0; font-family: var(--font-serif); font-size: 1.6rem; font-weight: 500; }
+.cardBody > div:first-child > span { display: block; margin-top: 0.45rem; color: var(--ink-muted); font-size: 0.78rem; }
+.price { display: flex; flex-direction: column; align-items: flex-end; justify-content: flex-end; text-align: right; }
+.price span { color: var(--ink-faint); font-size: 0.66rem; }
+.price strong { margin: 0.2rem 0; font-size: 0.95rem; }
+
+.loading { display: grid; gap: 2rem; }
+.loadingCopy { display: flex; align-items: center; justify-content: center; gap: 0.8rem; min-height: 3rem; color: var(--ink-muted); }
+.loadingCopy progress { width: 3.5rem; height: 0.35rem; accent-color: var(--vermillion); }
+.loadingCopy p { margin: 0; }
+.skeletonGrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.5rem; }
+.skeletonCard { display: grid; gap: 0.7rem; }
+.skeletonCard::before, .skeletonCard span { border-radius: 0.2rem; background: linear-gradient(100deg, #e3e0d8 30%, #f4f1e9 50%, #e3e0d8 70%); background-size: 220% 100%; animation: shimmer 1.5s ease-in-out infinite; }
+.skeletonCard::before { content: ""; aspect-ratio: 4 / 3; }
+.skeletonCard span { display: block; height: 0.75rem; }
+.skeletonCard span:nth-child(2) { width: 70%; height: 1.3rem; }
+.skeletonCard span:nth-child(3) { width: 45%; }
+
+.status { min-height: 22rem; display: grid; place-content: center; justify-items: center; padding: 3rem; text-align: center; border: 1px solid var(--line-soft); }
+.status h2 { margin: 0; font-family: var(--font-serif); font-size: 2rem; font-weight: 500; }
+.status p { max-width: 34rem; color: var(--ink-muted); }
+.status button, .pagination a, .pagination > span[aria-disabled="true"] { min-height: 2.75rem; display: inline-flex; align-items: center; justify-content: center; border: 1px solid var(--ink); border-radius: 999px; padding: 0.7rem 1rem; color: var(--ink); background: transparent; font: inherit; font-weight: 650; }
+.status button { cursor: pointer; }
+.status button:hover, .pagination a:hover { color: white; background: var(--ink); }
+.status button:focus-visible, .pagination a:focus-visible { outline: 3px solid var(--vermillion); outline-offset: 3px; }
+.pagination { display: flex; justify-content: center; align-items: center; gap: 1.3rem; margin-top: 4rem; font-size: 0.8rem; }
+.pagination > span[aria-disabled="true"] { opacity: 0.35; }
+.pagination > span[aria-current="page"] { font-weight: 700; }
+.invalid { min-height: 65vh; display: grid; align-content: center; gap: 2.5rem; }
+.invalid h1 { max-width: 13ch; }
+
+.visuallyHidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+@keyframes shimmer { to { background-position-x: -220%; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .image img { transition: none; }
+  .card:hover img { transform: none; }
+  .skeletonCard::before, .skeletonCard span { animation: none; }
+}
+
+@media (max-width: 1000px) {
+  .grid, .skeletonGrid { grid-template-columns: repeat(2, 1fr); }
+  .skeletonCard:last-child { display: none; }
+}
+
+@media (max-width: 650px) {
+  .page { width: calc(100% - 2.5rem); padding-top: 1.5rem; }
+  .searchBar { padding-bottom: 3rem; }
+  .heading { align-items: flex-start; flex-direction: column; padding-top: 3rem; }
+  .sort { width: 100%; justify-content: space-between; }
+  .grid, .skeletonGrid { grid-template-columns: 1fr; }
+  .skeletonCard:not(:first-child) { display: none; }
+  .cardBody { grid-template-columns: 1fr; }
+  .price { align-items: flex-start; text-align: left; }
+  .pagination { gap: 0.6rem; }
+  .pagination a, .pagination > span[aria-disabled="true"] { padding-inline: 0.8rem; }
+}

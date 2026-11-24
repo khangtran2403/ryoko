@@ -26,3 +26,12 @@ test-integration:
 	go test ./... -count=1 -v
 
 integration: test-db-up test-migrate test-integration
+
+e2e-up:
+	docker compose -f docker-compose.e2e.yml up -d --build --wait
+
+e2e-test:
+	cd web && pnpm test:e2e
+
+e2e-down:
+	docker compose -f docker-compose.e2e.yml down -v

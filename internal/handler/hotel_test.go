@@ -23,6 +23,20 @@ type fakeHotelDetailsService struct {
 	deactivateCalled bool
 	deactivateID     int64
 	deactivateErr    error
+
+	listCalled bool
+	listInput  hotel.AdminHotelListInput
+	listResult hotel.AdminHotelList
+	listErr    error
+}
+
+func (f *fakeHotelDetailsService) ListHotelsForAdmin(
+	_ context.Context,
+	input hotel.AdminHotelListInput,
+) (hotel.AdminHotelList, error) {
+	f.listCalled = true
+	f.listInput = input
+	return f.listResult, f.listErr
 }
 
 func (f *fakeHotelDetailsService) DeactivateHotel(_ context.Context, hotelID int64) error {
@@ -229,6 +243,66 @@ func TestHotelHandlerDeactivateMapsServiceErrors(t *testing.T) {
 			}
 			if !service.deactivateCalled {
 				t.Fatal("service was not called")
+			}
+		})
+	}
+}
+
+func TestHotelHandlerListsHotelsForAdmin(t *testing.T) {
+	service := &fakeHotelDetailsService{listResult: hotel.AdminHotelList{
+		Hotels:     []sqlc.Hotel{{ID: 12, Name: "Riverside Hotel", Address: "1 River Street", City: "Da Nang", IsActive: true}},
+		Pagination: hotel.AdminHotelPagination{Page: 2, PageSize: 5, HasMore: true},
+	}}
+	handler := NewHotelHandler(nil, service)
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /admin/hotels", handler.ListHotelsForAdmin)
+	recorder := httptest.NewRecorder()
+	request := httptest.NewRequest(http.MethodGet, "/admin/hotels?q=river&page=2&page_size=5", nil)
+
+	mux.ServeHTTP(recorder, request)
+
+	if recorder.Code != http.StatusOK {
+		t.Fatalf("status = %d, want %d; body = %s", recorder.Code, http.StatusOK, recorder.Body.String())
+	}
+	if !service.listCalled {
+		t.Fatal("hotel service was not called")
+	}
+	if service.listInput.Search != "river" || service.listInput.Page != 2 || service.listInput.PageSize != 5 {
+		t.Errorf("list input = %+v", service.listInput)
+	}
+	var response struct {
+		Hotels     []sqlc.Hotel               `json:"hotels"`
+		Pagination hotel.AdminHotelPagination `json:"pagination"`
+	}
+	if err := json.NewDecoder(recorder.Body).Decode(&response); err != nil {
+		t.Fatalf("decode response: %v", err)
+	}
+	if len(response.Hotels) != 1 || response.Hotels[0].ID != 12 || !response.Pagination.HasMore {
+		t.Errorf("response = %+v", response)
+	}
+}
+
+func TestHotelHandlerListForAdminRejectsInvalidPagination(t *testing.T) {
+	for _, path := range []string{
+		"/admin/hotels?page=0",
+		"/admin/hotels?page=nope",
+		"/admin/hotels?page_size=0",
+		"/admin/hotels?page_size=101",
+	} {
+		t.Run(path, func(t *testing.T) {
+			service := &fakeHotelDetailsService{}
+			handler := NewHotelHandler(nil, service)
+			mux := http.NewServeMux()
+			mux.HandleFunc("GET /admin/hotels", handler.ListHotelsForAdmin)
+			recorder := httptest.NewRecorder()
+
+			mux.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, path, nil))
+
+			if recorder.Code != http.StatusBadRequest {
+				t.Fatalf("status = %d, want %d", recorder.Code, http.StatusBadRequest)
+			}
+			if service.listCalled {
+				t.Fatal("service was called for invalid pagination")
 			}
 		})
 	}

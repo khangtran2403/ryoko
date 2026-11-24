@@ -1,0 +1,259 @@
+.hero {
+  max-width: 1480px;
+  min-height: calc(100vh - 5.25rem);
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(28rem, 1.08fr);
+  align-items: center;
+  gap: 6vw;
+  margin: 0 auto;
+  padding: 5rem 4.5vw 6.5rem;
+}
+
+.heroCopy {
+  max-width: 42rem;
+}
+
+.eyebrow {
+  margin: 0 0 1.5rem;
+  color: var(--vermillion);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+}
+
+.hero h1 {
+  max-width: 12ch;
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(3.6rem, 6.5vw, 7.4rem);
+  font-weight: 450;
+  letter-spacing: -0.055em;
+  line-height: 0.94;
+}
+
+.intro {
+  max-width: 34rem;
+  margin: 2rem 0 0;
+  color: var(--ink-muted);
+  font-size: 1.05rem;
+  line-height: 1.8;
+}
+
+.heroActions {
+  display: flex;
+  align-items: center;
+  gap: 1.6rem;
+  margin-top: 2.5rem;
+}
+
+.primaryCta {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.8rem;
+  padding: 1rem 1.2rem 1rem 1.35rem;
+  border-radius: 999px;
+  color: white;
+  background: var(--vermillion);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.primaryCta:hover {
+  background: var(--vermillion-dark);
+  transform: translateY(-2px);
+}
+
+.secondaryCta {
+  color: var(--ink);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.25rem;
+  font-size: 0.88rem;
+  font-weight: 650;
+}
+
+.heroVisual {
+  min-height: min(72vh, 47rem);
+  overflow: hidden;
+  position: relative;
+  border-radius: 18rem 18rem 1.5rem 1.5rem;
+  background: #cdd8d1;
+  isolation: isolate;
+}
+
+.heroVisual p {
+  position: absolute;
+  right: 1.4rem;
+  bottom: 1.2rem;
+  z-index: 8;
+  margin: 0;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 0.68rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.sun {
+  width: 8rem;
+  height: 8rem;
+  position: absolute;
+  top: 12%;
+  right: 15%;
+  border-radius: 50%;
+  background: #e66b4d;
+  box-shadow: 0 0 5rem rgba(230, 107, 77, 0.25);
+}
+
+.mountainOne,
+.mountainTwo {
+  position: absolute;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+  transform-origin: bottom;
+}
+
+.mountainOne {
+  width: 80%;
+  height: 58%;
+  right: -20%;
+  bottom: 25%;
+  background: #78938b;
+}
+
+.mountainTwo {
+  width: 70%;
+  height: 45%;
+  left: -20%;
+  bottom: 28%;
+  background: #9baca5;
+}
+
+.hotel {
+  width: 72%;
+  height: 34%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10%;
+  position: absolute;
+  left: 14%;
+  bottom: 20%;
+  z-index: 4;
+  padding: 9% 9%;
+  background: #e8e2d5;
+  box-shadow: 0 2rem 4rem rgba(38, 51, 48, 0.18);
+}
+
+.hotel::before {
+  content: "";
+  position: absolute;
+  inset: -8% -5% auto;
+  height: 10%;
+  background: #343f3b;
+}
+
+.hotel span {
+  background: #536961;
+  box-shadow: inset 0 0 0 0.35rem #c4b8a6;
+}
+
+.water {
+  height: 24%;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 5;
+  background: linear-gradient(175deg, rgba(255,255,255,0.25), transparent 30%), #536f70;
+}
+
+.approach {
+  display: grid;
+  grid-template-columns: 0.7fr 1.3fr;
+  gap: 8vw;
+  padding: 10rem 7vw 8rem;
+  color: #f4efe5;
+  background: #26332f;
+}
+
+.approach .eyebrow {
+  color: #f0a088;
+}
+
+.sectionHeading h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(2.5rem, 4vw, 4.7rem);
+  font-weight: 450;
+  letter-spacing: -0.04em;
+  line-height: 1.05;
+}
+
+.principles {
+  border-top: 1px solid rgba(255,255,255,0.18);
+}
+
+.principles article {
+  display: grid;
+  grid-template-columns: 3rem minmax(10rem, 0.7fr) 1fr;
+  gap: 1.5rem;
+  padding: 2rem 0;
+  border-bottom: 1px solid rgba(255,255,255,0.18);
+}
+
+.principles span {
+  color: #f0a088;
+  font-size: 0.72rem;
+}
+
+.principles h3 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  font-weight: 500;
+}
+
+.principles p {
+  max-width: 28rem;
+  margin: 0;
+  color: rgba(244,239,229,0.65);
+  line-height: 1.7;
+}
+
+@media (max-width: 900px) {
+  .hero {
+    grid-template-columns: 1fr;
+    padding: 4rem 1.25rem;
+  }
+
+  .heroVisual {
+    min-height: 36rem;
+    border-radius: 12rem 12rem 1rem 1rem;
+  }
+
+  .approach {
+    grid-template-columns: 1fr;
+    padding: 5rem 1.25rem;
+  }
+}
+
+@media (max-width: 560px) {
+  .hero h1 {
+    font-size: clamp(3rem, 16vw, 4.6rem);
+  }
+
+  .heroActions {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .heroVisual {
+    min-height: 28rem;
+  }
+
+  .principles article {
+    grid-template-columns: 2rem 1fr;
+  }
+
+  .principles p {
+    grid-column: 2;
+  }
+}

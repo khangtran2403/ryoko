@@ -15,6 +15,7 @@ import (
 type reviewService interface {
 	CreateReview(ctx context.Context, input review.CreateReview) (sqlc.Review, error)
 	GetReviewByID(ctx context.Context, reviewID int64) (sqlc.GetReviewByIDRow, error)
+	GetReviewByBookingForUser(ctx context.Context, bookingID, userID int64) (sqlc.Review, error)
 	ListReviewByHotel(ctx context.Context, input review.ListReviewsByHotelInput) (review.HotelReviewResult, error)
 	UpdateReviewByUser(ctx context.Context, input review.UpdateReviewInput) (sqlc.Review, error)
 	DeleteReview(ctx context.Context, reviewID int64, userID int64) (int64, error)
@@ -28,6 +29,31 @@ func NewReviewHandler(service reviewService) *ReviewHandler {
 	return &ReviewHandler{
 		service: service,
 	}
+}
+
+func (h *ReviewHandler) GetReviewByBookingForUser(w http.ResponseWriter, r *http.Request) {
+	bookingID, err := strconv.ParseInt(r.PathValue("bookingID"), 10, 64)
+	if err != nil || bookingID <= 0 {
+		http.Error(w, "Invalid booking ID", http.StatusBadRequest)
+		return
+	}
+	principal, ok := middleware.PrincipalFromContext(r.Context())
+	if !ok {
+		w.Header().Set("WWW-Authenticate", "Bearer")
+		http.Error(w, "Unauthorized", http.StatusUnauthorized)
+		return
+	}
+	result, err := h.service.GetReviewByBookingForUser(r.Context(), bookingID, principal.UserID)
+	if errors.Is(err, review.ErrReviewNotFound) {
+		http.Error(w, "Review not found", http.StatusNotFound)
+		return
+	}
+	if err != nil {
+		http.Error(w, "get review failed", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "application/json")
+	json.NewEncoder(w).Encode(result)
 }
 
 type CreateReviewRequest struct {

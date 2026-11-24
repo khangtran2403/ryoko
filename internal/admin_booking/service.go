@@ -130,6 +130,21 @@ func (s *Service) ListBookingsForAdmin(ctx context.Context, input ListBookingsFo
 		},
 	}, nil
 }
+
+func (s *Service) GetBookingForAdmin(ctx context.Context, bookingID int64) (sqlc.GetBookingDetailsForAdminRow, error) {
+	if bookingID <= 0 {
+		return sqlc.GetBookingDetailsForAdminRow{}, ErrBookingNotFound
+	}
+	result, err := s.queries.GetBookingDetailsForAdmin(ctx, bookingID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return sqlc.GetBookingDetailsForAdminRow{}, ErrBookingNotFound
+	}
+	if err != nil {
+		return sqlc.GetBookingDetailsForAdminRow{}, fmt.Errorf("get booking details for admin: %w", err)
+	}
+	return result, nil
+}
+
 func (s *Service) ListBookingHistoryForAdmin(ctx context.Context, bookingID int64) ([]sqlc.BookingStatusHistory, error) {
 	if bookingID <= 0 {
 		return nil, ErrBookingNotFound

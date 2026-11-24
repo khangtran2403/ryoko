@@ -1,0 +1,31 @@
+.page {
+  min-height: 70vh;
+  display: grid;
+  place-content: center;
+  justify-items: start;
+  padding: 4rem 1.25rem;
+}
+
+.page p {
+  color: var(--vermillion);
+  font-size: 0.72rem;
+  font-weight: 750;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+.page h1 {
+  max-width: 12ch;
+  margin: 1rem 0 2rem;
+  font-family: var(--font-serif);
+  font-size: clamp(3rem, 8vw, 7rem);
+  font-weight: 450;
+  letter-spacing: -0.055em;
+  line-height: 0.95;
+}
+
+.page a {
+  border-bottom: 1px solid var(--ink);
+  color: var(--ink);
+  font-weight: 700;
+}
