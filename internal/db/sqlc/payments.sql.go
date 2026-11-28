@@ -1467,7 +1467,23 @@ WITH retried_refund AS (
       AND payment.status = 'refund_pending'
       AND payment.failure_code IS NOT NULL
       AND payment.refund_locked_at IS NULL
-    RETURNING payment.id
+    RETURNING
+        payment.id,
+        payment.booking_id,
+        payment.provider,
+        payment.provider_payment_id,
+        payment.amount_minor,
+        payment.currency,
+        payment.status,
+        payment.failure_code,
+        payment.failure_message,
+        payment.paid_at,
+        payment.refunded_at,
+        payment.created_at,
+        payment.updated_at,
+        payment.refund_attempts,
+        payment.refund_available_at,
+        payment.refund_locked_at
 )
 SELECT
     p.id,
@@ -1492,9 +1508,7 @@ SELECT
     p.refund_attempts,
     p.refund_available_at,
     p.refund_locked_at
-FROM retried_refund AS rr
-JOIN payments AS p
-    ON p.id = rr.id
+FROM retried_refund AS p
 JOIN bookings AS b
     ON b.id = p.booking_id
 JOIN users AS u

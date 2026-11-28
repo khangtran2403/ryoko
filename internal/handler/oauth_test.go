@@ -48,34 +48,40 @@ func (p *fakeGoogleOAuthProvider) ExchangeIdentity(
 type fakeOAuthAccountService struct {
 	createCalled   bool
 	identity       appoauth.GoogleIdentity
+	createProof    string
 	loginCode      appoauth.LoginCode
 	createErr      error
 	exchangeCalled bool
 	exchangeCode   string
+	exchangeProof  string
 	pair           session.TokenPair
 	exchangeErr    error
 }
 
 func (s *fakeOAuthAccountService) CreateGoogleLoginCode(
-	_ context.Context, identity appoauth.GoogleIdentity,
+	_ context.Context, identity appoauth.GoogleIdentity, proof string,
 ) (appoauth.LoginCode, error) {
 	s.createCalled = true
 	s.identity = identity
+	s.createProof = proof
 	return s.loginCode, s.createErr
 }
 
 func (s *fakeOAuthAccountService) ExchangeLoginCode(
-	_ context.Context, code string,
+	_ context.Context, code, proof string,
 ) (session.TokenPair, error) {
 	s.exchangeCalled = true
 	s.exchangeCode = code
+	s.exchangeProof = proof
 	return s.pair, s.exchangeErr
 }
 
 func TestOAuthHandlerGoogleFlowRedirectsWithOneTimeCode(t *testing.T) {
 	identity := appoauth.GoogleIdentity{Subject: "google-subject", Email: "user@example.com", Name: "Example User"}
 	provider := &fakeGoogleOAuthProvider{exchangeIdentity: identity}
-	service := &fakeOAuthAccountService{loginCode: appoauth.LoginCode{Code: "one-time-code"}}
+	service := &fakeOAuthAccountService{loginCode: appoauth.LoginCode{
+		Code: "one-time-code", ExpiresAt: time.Now().Add(time.Minute).UTC().Truncate(time.Second),
+	}}
 	handler := newTestOAuthHandler(t, provider, service)
 
 	startRecorder := httptest.NewRecorder()
@@ -125,8 +131,25 @@ func TestOAuthHandlerGoogleFlowRedirectsWithOneTimeCode(t *testing.T) {
 	if callbackRecorder.Header().Get("Cache-Control") != "no-store" {
 		t.Error("callback redirect is missing Cache-Control: no-store")
 	}
-	if len(callbackRecorder.Result().Cookies()) != 3 {
-		t.Error("callback did not clear all flow cookies")
+	cookies := callbackRecorder.Result().Cookies()
+	if len(cookies) != 4 {
+		t.Fatalf("callback set %d cookies, want three clears and an exchange proof", len(cookies))
+	}
+	for _, cookie := range cookies[:3] {
+		if cookie.MaxAge != -1 {
+			t.Error("callback did not clear a flow cookie")
+		}
+	}
+	exchange := cookies[3]
+	request := httptest.NewRequest(http.MethodPost, "/auth/oauth/exchange", nil)
+	request.AddCookie(exchange)
+	proof, err := handler.cookies.ReadExchangeProof(request)
+	if err != nil || proof == "" || proof != service.createProof {
+		t.Fatal("exchange cookie does not bind to the proof passed to the service")
+	}
+	if !exchange.HttpOnly || !exchange.Expires.Equal(service.loginCode.ExpiresAt) ||
+		strings.Contains(redirect.String(), proof) {
+		t.Error("browser proof must be short-lived, HttpOnly, and absent from redirect")
 	}
 }
 
@@ -140,16 +163,25 @@ func TestOAuthHandlerExchangeCodeReturnsTokenPair(t *testing.T) {
 	recorder := httptest.NewRecorder()
 	request := httptest.NewRequest(http.MethodPost, "/auth/oauth/exchange", strings.NewReader(`{"code":"  one-time-code  "}`))
 	request.Header.Set("Content-Type", "application/json")
+	addOAuthExchangeCookie(handler, request)
 
 	handler.ExchangeCode(recorder, request)
 
 	if recorder.Code != http.StatusOK {
 		t.Fatalf("status = %d, want %d; body = %s", recorder.Code, http.StatusOK, recorder.Body.String())
 	}
-	if !service.exchangeCalled || service.exchangeCode != "one-time-code" {
+	if !service.exchangeCalled || service.exchangeCode != "one-time-code" || service.exchangeProof != "browser-proof" {
 		t.Errorf("exchange call = {called:%v code:%q}", service.exchangeCalled, service.exchangeCode)
 	}
-	assertAccessTokenResponseAndCookie(t, recorder, service.pair)
+	cookies := recorder.Result().Cookies()
+	if len(cookies) != 2 || cookies[0].MaxAge != -1 || cookies[0].Name != "ryoko_oauth_exchange" ||
+		cookies[1].Value != service.pair.RefreshToken {
+		t.Fatal("exchange must clear the proof cookie and set the refresh cookie")
+	}
+	if !strings.Contains(recorder.Body.String(), `"access_token":"access-token"`) ||
+		strings.Contains(recorder.Body.String(), service.pair.RefreshToken) {
+		t.Error("exchange must return the access token without exposing the refresh token")
+	}
 	if recorder.Header().Get("Cache-Control") != "no-store" {
 		t.Error("token response is missing Cache-Control: no-store")
 	}
@@ -168,11 +200,36 @@ func TestOAuthHandlerExchangeCodeRejectsInvalidCodes(t *testing.T) {
 			http.MethodPost, "/auth/oauth/exchange", strings.NewReader(`{"code":"bad-code"}`),
 		)
 		request.Header.Set("Content-Type", "application/json")
+		addOAuthExchangeCookie(handler, request)
 		handler.ExchangeCode(recorder, request)
 		if recorder.Code != http.StatusUnauthorized {
 			t.Errorf("error %v: status = %d, want %d", serviceErr, recorder.Code, http.StatusUnauthorized)
 		}
 	}
+}
+
+func TestOAuthHandlerExchangeCodeRequiresAuthenticProofCookie(t *testing.T) {
+	for _, tampered := range []bool{false, true} {
+		service := &fakeOAuthAccountService{}
+		handler := newTestOAuthHandler(t, &fakeGoogleOAuthProvider{}, service)
+		request := httptest.NewRequest(http.MethodPost, "/auth/oauth/exchange", strings.NewReader(`{"code":"one-time-code"}`))
+		request.Header.Set("Content-Type", "application/json")
+		if tampered {
+			addOAuthExchangeCookie(handler, request)
+			request.Header.Set("Cookie", request.Header.Get("Cookie")+"tampered")
+		}
+		recorder := httptest.NewRecorder()
+		handler.ExchangeCode(recorder, request)
+		if recorder.Code != http.StatusUnauthorized || service.exchangeCalled || len(recorder.Result().Cookies()) != 0 {
+			t.Errorf("tampered = %v: status = %d, service called = %v; want 401 without session", tampered, recorder.Code, service.exchangeCalled)
+		}
+	}
+}
+
+func addOAuthExchangeCookie(handler *OAuthHandler, request *http.Request) {
+	recorder := httptest.NewRecorder()
+	handler.cookies.SetExchangeProof(recorder, "browser-proof", time.Now().Add(time.Minute))
+	request.AddCookie(recorder.Result().Cookies()[0])
 }
 
 func TestOAuthHandlerExchangeCodeRejectsBadRequest(t *testing.T) {

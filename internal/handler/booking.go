@@ -92,6 +92,8 @@ func (h *BookingHandler) CreateBooking(w http.ResponseWriter, r *http.Request) {
 	)
 	switch {
 	case errors.Is(err, booking.ErrInvalidDates),
+		errors.Is(err, booking.ErrStayTooLong),
+		errors.Is(err, booking.ErrBookingHorizonExceeded),
 		errors.Is(err, booking.ErrInvalidRooms),
 		errors.Is(err, booking.ErrInvalidGuests),
 		errors.Is(err, booking.ErrCheckInInPast),
@@ -360,6 +362,8 @@ func (h *BookingHandler) ListAvailableRoomTypes(w http.ResponseWriter, r *http.R
 	switch {
 	case errors.Is(err, booking.ErrInvalidHotelID),
 		errors.Is(err, booking.ErrInvalidDates),
+		errors.Is(err, booking.ErrStayTooLong),
+		errors.Is(err, booking.ErrBookingHorizonExceeded),
 		errors.Is(err, booking.ErrInvalidRooms),
 		errors.Is(err, booking.ErrCheckInInPast),
 		errors.Is(err, booking.ErrInvalidGuests):
@@ -465,6 +469,8 @@ func (h *BookingHandler) SearchAvailableHotels(w http.ResponseWriter, r *http.Re
 	switch {
 	case errors.Is(err, booking.ErrInvalidCity),
 		errors.Is(err, booking.ErrInvalidDates),
+		errors.Is(err, booking.ErrStayTooLong),
+		errors.Is(err, booking.ErrBookingHorizonExceeded),
 		errors.Is(err, booking.ErrInvalidRooms),
 		errors.Is(err, booking.ErrCheckInInPast),
 		errors.Is(err, booking.ErrInvalidGuests),

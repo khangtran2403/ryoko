@@ -20,16 +20,24 @@ import (
 func TestCreateBookingIntegration(t *testing.T) {
 	pool, service := newBookingIntegrationService(t)
 	userID, roomTypeID := insertBookingFixtures(t, pool, 1)
+	checkIn := utcDate(time.Now()).AddDate(0, 0, 30)
 
 	input := CreateInput{
 		UserID:         userID,
 		RoomTypeID:     roomTypeID,
-		CheckIn:        time.Date(2030, time.January, 1, 14, 0, 0, 0, time.UTC),
-		CheckOut:       time.Date(2030, time.January, 4, 9, 0, 0, 0, time.UTC),
+		CheckIn:        checkIn.Add(14 * time.Hour),
+		CheckOut:       checkIn.AddDate(0, 0, 3).Add(9 * time.Hour),
 		RoomsCount:     1,
 		GuestCount:     2,
 		IdempotencyKey: "create-booking-integration",
 	}
+
+	overlong := input
+	overlong.CheckOut = checkIn.AddDate(0, 0, 31)
+	if _, err := service.CreateBooking(context.Background(), overlong); !errors.Is(err, ErrStayTooLong) {
+		t.Fatalf("overlong booking error = %v, want ErrStayTooLong", err)
+	}
+	assertBookingCounts(t, pool, 0, 0)
 
 	_, err := service.CreateBooking(context.Background(), CreateInput{
 		UserID:         userID,
@@ -140,15 +148,7 @@ func TestBookingKeepsPriceSnapshotAfterRoomTypePriceChanges(t *testing.T) {
 func TestCreateBookingPreventsConcurrentOverbooking(t *testing.T) {
 	pool, service := newBookingIntegrationService(t)
 	userID, roomTypeID := insertBookingFixtures(t, pool, 1)
-
-	input := CreateInput{
-		UserID:     userID,
-		RoomTypeID: roomTypeID,
-		CheckIn:    time.Date(2030, time.February, 1, 0, 0, 0, 0, time.UTC),
-		CheckOut:   time.Date(2030, time.February, 4, 0, 0, 0, 0, time.UTC),
-		RoomsCount: 1,
-		GuestCount: 1,
-	}
+	input := futureBookingInput(userID, roomTypeID, 1)
 
 	type result struct {
 		err error
@@ -590,7 +590,7 @@ func TestCancelBookingRejectsStartedStay(t *testing.T) {
 func TestListAvailableRoomTypesUsesBottleneckNightAndCapacity(t *testing.T) {
 	pool, service := newBookingIntegrationService(t)
 	service.now = func() time.Time {
-		return time.Date(2029, time.January, 1, 12, 0, 0, 0, time.UTC)
+		return time.Date(2029, time.March, 1, 12, 0, 0, 0, time.UTC)
 	}
 	_, standardID := insertBookingFixtures(t, pool, 3)
 
@@ -732,11 +732,12 @@ func TestAvailabilitySearchReflectsBookingAndCancellation(t *testing.T) {
 
 func TestListAvailableRoomTypesReturnsInitializedEmptySlice(t *testing.T) {
 	_, service := newBookingIntegrationService(t)
+	checkIn := utcDate(time.Now()).AddDate(0, 0, 30)
 
 	available, err := service.ListAvailableRoomTypes(context.Background(), AvailabilityInput{
 		HotelID:    999999,
-		CheckIn:    time.Date(2030, time.January, 10, 0, 0, 0, 0, time.UTC),
-		CheckOut:   time.Date(2030, time.January, 11, 0, 0, 0, 0, time.UTC),
+		CheckIn:    checkIn,
+		CheckOut:   checkIn.AddDate(0, 0, 1),
 		RoomsCount: 1,
 		GuestCount: 1,
 	})
@@ -836,7 +837,7 @@ func TestListBookingsByUserPaginatesNewestFirst(t *testing.T) {
 func TestSearchAvailableHotelsPaginatesAndSorts(t *testing.T) {
 	pool, service := newBookingIntegrationService(t)
 	service.now = func() time.Time {
-		return time.Date(2029, time.January, 1, 12, 0, 0, 0, time.UTC)
+		return time.Date(2029, time.March, 1, 12, 0, 0, 0, time.UTC)
 	}
 
 	insertHotel := func(name, city, price string) int64 {
@@ -1089,7 +1090,7 @@ func assertBookingCounts(
 }
 
 func futureBookingInput(userID, roomTypeID int64, roomsCount int32) CreateInput {
-	checkIn := utcDate(time.Now()).AddDate(1, 0, 0)
+	checkIn := utcDate(time.Now()).AddDate(0, 0, 30)
 	return CreateInput{
 		UserID:         userID,
 		RoomTypeID:     roomTypeID,

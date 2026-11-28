@@ -2,6 +2,7 @@ package oauth
 
 import (
 	"context"
+	"crypto/hmac"
 	"crypto/sha256"
 	"errors"
 	"fmt"
@@ -82,8 +83,12 @@ func NewService(
 }
 
 // CreateGoogleLoginCode authenticates and links a Google identity, then creates
-// a short-lived code for the frontend. Only the code's SHA-256 hash is stored.
-func (s *Service) CreateGoogleLoginCode(ctx context.Context, identity GoogleIdentity) (LoginCode, error) {
+// a short-lived code for the frontend. The database stores only a digest
+// binding the code to the browser's independent proof.
+func (s *Service) CreateGoogleLoginCode(ctx context.Context, identity GoogleIdentity, proof string) (LoginCode, error) {
+	if proof == "" {
+		return LoginCode{}, ErrInvalidLoginCode
+	}
 	user, err := s.AuthenticateGoogle(ctx, identity)
 	if err != nil {
 		return LoginCode{}, err
@@ -93,11 +98,10 @@ func (s *Service) CreateGoogleLoginCode(ctx context.Context, identity GoogleIden
 	if err != nil {
 		return LoginCode{}, err
 	}
-	codeHash := sha256.Sum256([]byte(rawCode))
 	expiresAt := s.now().UTC().Add(s.loginCodeTTL)
 	if _, err := s.queries.CreateOAuthLoginCode(ctx, sqlc.CreateOAuthLoginCodeParams{
 		UserID:   user.ID,
-		CodeHash: codeHash[:],
+		CodeHash: loginCodeDigest(rawCode, proof),
 		ExpiresAt: pgtype.Timestamptz{
 			Time:  expiresAt,
 			Valid: true,
@@ -111,12 +115,11 @@ func (s *Service) CreateGoogleLoginCode(ctx context.Context, identity GoogleIden
 // ExchangeLoginCode locks and consumes a login code in the same transaction
 // that stores the new refresh token. Concurrent or repeated exchanges cannot
 // produce more than one session.
-func (s *Service) ExchangeLoginCode(ctx context.Context, rawCode string) (session.TokenPair, error) {
+func (s *Service) ExchangeLoginCode(ctx context.Context, rawCode, proof string) (session.TokenPair, error) {
 	rawCode = strings.TrimSpace(rawCode)
-	if rawCode == "" {
+	if rawCode == "" || proof == "" {
 		return session.TokenPair{}, ErrInvalidLoginCode
 	}
-	codeHash := sha256.Sum256([]byte(rawCode))
 
 	tx, err := s.pool.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.ReadCommitted})
 	if err != nil {
@@ -125,7 +128,7 @@ func (s *Service) ExchangeLoginCode(ctx context.Context, rawCode string) (sessio
 	defer tx.Rollback(ctx)
 	qtx := s.queries.WithTx(tx)
 
-	stored, err := qtx.GetOAuthLoginCodeForUpdate(ctx, codeHash[:])
+	stored, err := qtx.GetOAuthLoginCodeForUpdate(ctx, loginCodeDigest(rawCode, proof))
 	if errors.Is(err, pgx.ErrNoRows) {
 		return session.TokenPair{}, ErrInvalidLoginCode
 	}
@@ -156,6 +159,12 @@ func (s *Service) ExchangeLoginCode(ctx context.Context, rawCode string) (sessio
 		return session.TokenPair{}, fmt.Errorf("commit OAuth login code exchange: %w", err)
 	}
 	return pair, nil
+}
+
+func loginCodeDigest(rawCode, proof string) []byte {
+	mac := hmac.New(sha256.New, []byte(proof))
+	_, _ = mac.Write([]byte(rawCode))
+	return mac.Sum(nil)
 }
 
 // AuthenticateGoogle logs in an already-linked identity or atomically links a

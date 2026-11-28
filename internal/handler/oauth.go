@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/url"
 	"strings"
+	"time"
 
 	appoauth "github.com/khangtran2403/ryoko/internal/oauth"
 	"github.com/khangtran2403/ryoko/internal/session"
@@ -20,11 +21,14 @@ type googleOAuthProvider interface {
 type oauthFlowCookieManager interface {
 	Set(w http.ResponseWriter, values appoauth.FlowValues) error
 	ReadAndClear(w http.ResponseWriter, r *http.Request) (appoauth.FlowValues, error)
+	SetExchangeProof(w http.ResponseWriter, proof string, expiresAt time.Time)
+	ReadExchangeProof(r *http.Request) (string, error)
+	ClearExchangeProof(w http.ResponseWriter)
 }
 
 type oauthAccountService interface {
-	CreateGoogleLoginCode(ctx context.Context, identity appoauth.GoogleIdentity) (appoauth.LoginCode, error)
-	ExchangeLoginCode(ctx context.Context, rawCode string) (session.TokenPair, error)
+	CreateGoogleLoginCode(ctx context.Context, identity appoauth.GoogleIdentity, proof string) (appoauth.LoginCode, error)
+	ExchangeLoginCode(ctx context.Context, rawCode, proof string) (session.TokenPair, error)
 }
 
 type OAuthHandler struct {
@@ -134,7 +138,13 @@ func (h *OAuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	loginCode, err := h.service.CreateGoogleLoginCode(r.Context(), identity)
+	proof, err := appoauth.GenerateExchangeProof()
+	if err != nil {
+		h.logger.Printf("generate OAuth exchange proof: %v", err)
+		http.Error(w, "Failed to complete Google authentication", http.StatusInternalServerError)
+		return
+	}
+	loginCode, err := h.service.CreateGoogleLoginCode(r.Context(), identity, proof)
 	if errors.Is(err, appoauth.ErrOAuthAccountConflict) {
 		http.Error(w, "This account is already linked to a different Google identity", http.StatusConflict)
 		return
@@ -153,6 +163,7 @@ func (h *OAuthHandler) GoogleCallback(w http.ResponseWriter, r *http.Request) {
 	query := redirectURL.Query()
 	query.Set("code", loginCode.Code)
 	redirectURL.RawQuery = query.Encode()
+	h.cookies.SetExchangeProof(w, proof, loginCode.ExpiresAt)
 	w.Header().Set("Cache-Control", "no-store")
 	w.Header().Set("Pragma", "no-cache")
 	http.Redirect(w, r, redirectURL.String(), http.StatusFound)
@@ -171,7 +182,13 @@ func (h *OAuthHandler) ExchangeCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	pair, err := h.service.ExchangeLoginCode(r.Context(), req.Code)
+	proof, err := h.cookies.ReadExchangeProof(r)
+	if err != nil {
+		http.Error(w, "Invalid or expired OAuth login code", http.StatusUnauthorized)
+		return
+	}
+
+	pair, err := h.service.ExchangeLoginCode(r.Context(), req.Code, proof)
 	if errors.Is(err, appoauth.ErrInvalidLoginCode) ||
 		errors.Is(err, appoauth.ErrExpiredLoginCode) ||
 		errors.Is(err, appoauth.ErrConsumedLoginCode) {
@@ -184,6 +201,7 @@ func (h *OAuthHandler) ExchangeCode(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
+	h.cookies.ClearExchangeProof(w)
 	if err := writeSessionResponse(w, pair, h.refreshCookies); err != nil {
 		h.logger.Printf("write OAuth session response: %v", err)
 		http.Error(w, "Failed to create session", http.StatusInternalServerError)

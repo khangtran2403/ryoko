@@ -107,16 +107,21 @@ func TestAdminPaymentServicePostgreSQLIntegration(t *testing.T) {
 		t.Errorf("retried payment = %+v", retried)
 	}
 	var immediatelyAvailable, failureCleared, unlocked bool
+	var availableAt, updatedAt time.Time
 	if err := pool.QueryRow(ctx, `
 		SELECT refund_available_at <= now(),
 		       failure_code IS NULL AND failure_message IS NULL,
-		       refund_locked_at IS NULL
+		       refund_locked_at IS NULL,
+		       refund_available_at, updated_at
 		FROM payments WHERE id = $1`, newPaymentID,
-	).Scan(&immediatelyAvailable, &failureCleared, &unlocked); err != nil {
+	).Scan(&immediatelyAvailable, &failureCleared, &unlocked, &availableAt, &updatedAt); err != nil {
 		t.Fatalf("read retried refund: %v", err)
 	}
 	if !immediatelyAvailable || !failureCleared || !unlocked {
 		t.Errorf("retry state = {available:%t failure-cleared:%t unlocked:%t}", immediatelyAvailable, failureCleared, unlocked)
+	}
+	if !retried.RefundAvailableAt.Time.Equal(availableAt) || !retried.UpdatedAt.Time.Equal(updatedAt) {
+		t.Error("refund retry response contains stale scheduling or update timestamps")
 	}
 	_, err = service.RetryFailedRefund(ctx, newPaymentID)
 	if !errors.Is(err, ErrAdminRefundNotRetryable) {

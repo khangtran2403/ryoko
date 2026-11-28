@@ -266,6 +266,8 @@ func TestBookingHandlerCreateBookingMapsServiceErrors(t *testing.T) {
 		wantStatus int
 	}{
 		{name: "invalid dates", err: booking.ErrInvalidDates, wantStatus: http.StatusBadRequest},
+		{name: "stay above limit", err: booking.ErrStayTooLong, wantStatus: http.StatusBadRequest},
+		{name: "checkout beyond horizon", err: booking.ErrBookingHorizonExceeded, wantStatus: http.StatusBadRequest},
 		{name: "check-in in past", err: booking.ErrCheckInInPast, wantStatus: http.StatusBadRequest},
 		{name: "invalid rooms", err: booking.ErrInvalidRooms, wantStatus: http.StatusBadRequest},
 		{name: "invalid guests", err: booking.ErrInvalidGuests, wantStatus: http.StatusBadRequest},

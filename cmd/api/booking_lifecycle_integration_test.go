@@ -76,7 +76,7 @@ func TestBookingHTTPLifecycleIntegration(t *testing.T) {
 		t.Fatal("login access token is empty")
 	}
 
-	checkIn := utcDateOnly(time.Now()).AddDate(1, 0, 0)
+	checkIn := utcDateOnly(time.Now()).AddDate(0, 0, 30)
 	checkOut := checkIn.AddDate(0, 0, 3)
 	searchURL := fmt.Sprintf(
 		"%s/hotels/search?city=Test%%20City&check_in=%s&check_out=%s&rooms_count=1&guest_count=2",
@@ -449,7 +449,7 @@ func TestAdminBookingHTTPLifecycleIntegration(t *testing.T) {
 	decodeAPIResponse(t, customerLoginBody, &customerLogin)
 
 	hotelID, roomTypeID := insertHTTPBookingFixtures(t, pool)
-	checkIn := utcDateOnly(time.Now()).AddDate(1, 0, 0)
+	checkIn := utcDateOnly(time.Now()).AddDate(0, 0, 30)
 	checkOut := checkIn.AddDate(0, 0, 3)
 	createdBody := doAPIRequest(
 		t,
@@ -840,14 +840,17 @@ func TestOAuthHTTPLifecycleIntegration(t *testing.T) {
 	if callback.header.Get("Cache-Control") != "no-store" {
 		t.Errorf("OAuth callback Cache-Control = %q, want no-store", callback.header.Get("Cache-Control"))
 	}
-	if len(callback.cookies) != 3 {
-		t.Errorf("cleared OAuth flow cookie count = %d, want 3", len(callback.cookies))
-	} else {
-		for _, cookie := range callback.cookies {
-			if cookie.MaxAge >= 0 || cookie.Value != "" {
-				t.Errorf("OAuth callback did not clear flow cookie: %+v", cookie)
-			}
+	if len(callback.cookies) != 4 {
+		t.Fatalf("OAuth callback set %d cookies, want three clears and an exchange proof", len(callback.cookies))
+	}
+	for _, cookie := range callback.cookies[:3] {
+		if cookie.MaxAge >= 0 || cookie.Value != "" {
+			t.Error("OAuth callback did not clear a flow cookie")
 		}
+	}
+	exchangeProof := callback.cookies[3]
+	if !exchangeProof.HttpOnly || exchangeProof.Path != "/auth/oauth/exchange" || exchangeProof.Expires.IsZero() {
+		t.Fatal("OAuth callback did not set a short-lived HttpOnly exchange cookie")
 	}
 	loginCode := oauthLoginCodeFromRedirect(t, callback.header.Get("Location"))
 	exchangeCall := googleProvider.latestExchange(t)
@@ -884,13 +887,19 @@ func TestOAuthHTTPLifecycleIntegration(t *testing.T) {
 		t.Errorf("OAuth records = {users:%d accounts:%d}, want {1 1}", userCount, accountCount)
 	}
 
+	exchangeURL := server.URL + "/auth/oauth/exchange"
+	_, rejectedCookies := doCookieAPIRequest(t, server.Client(), http.MethodPost, exchangeURL, "", nil,
+		map[string]any{"code": loginCode}, http.StatusUnauthorized)
+	if len(rejectedCookies) != 0 {
+		t.Fatal("code-only exchange must not set or replace a session cookie")
+	}
 	exchangeBody, exchangeCookies := doCookieAPIRequest(
 		t,
 		server.Client(),
 		http.MethodPost,
-		server.URL+"/auth/oauth/exchange",
+		exchangeURL,
 		"",
-		nil,
+		exchangeProof,
 		map[string]any{"code": loginCode},
 		http.StatusOK,
 	)
@@ -899,7 +908,10 @@ func TestOAuthHTTPLifecycleIntegration(t *testing.T) {
 	if sessionResponse.AccessToken == "" {
 		t.Fatal("OAuth exchange access token is empty")
 	}
-	requireRefreshCookie(t, exchangeCookies)
+	if len(exchangeCookies) != 2 || exchangeCookies[0].Name != exchangeProof.Name || exchangeCookies[0].MaxAge >= 0 {
+		t.Fatal("successful exchange must clear the OAuth proof cookie")
+	}
+	requireRefreshCookie(t, exchangeCookies[1:])
 	doAPIRequest(
 		t, server.Client(), http.MethodGet, server.URL+"/me",
 		sessionResponse.AccessToken, "", nil, http.StatusOK,
@@ -908,21 +920,27 @@ func TestOAuthHTTPLifecycleIntegration(t *testing.T) {
 		t,
 		server.Client(),
 		http.MethodPost,
-		server.URL+"/auth/oauth/exchange",
+		exchangeURL,
 		"",
-		nil,
+		exchangeProof,
 		map[string]any{"code": loginCode},
 		http.StatusUnauthorized,
 	)
 
 	repeatFlow := startOAuthFlow(t, &redirectClient, server.URL, googleProvider)
-	doOAuthGET(
+	repeatCallback := doOAuthGET(
 		t,
 		&redirectClient,
 		server.URL+"/auth/google/callback?state="+url.QueryEscape(repeatFlow.authorization.state)+"&code=repeat-google-code",
 		repeatFlow.cookies,
 		http.StatusFound,
 	)
+	repeatCode := oauthLoginCodeFromRedirect(t, repeatCallback.header.Get("Location"))
+	_, rejectedCookies = doCookieAPIRequest(t, server.Client(), http.MethodPost, exchangeURL, "", exchangeProof,
+		map[string]any{"code": repeatCode}, http.StatusUnauthorized)
+	if len(rejectedCookies) != 0 {
+		t.Fatal("exchange with a different flow's proof must not replace a session")
+	}
 	if err := pool.QueryRow(
 		context.Background(),
 		"SELECT count(*) FROM users WHERE lower(email) = lower($1)",
@@ -959,24 +977,25 @@ func TestOAuthHTTPLifecycleIntegration(t *testing.T) {
 		http.StatusFound,
 	)
 	expiredLoginCode := oauthLoginCodeFromRedirect(t, expiredCallback.header.Get("Location"))
-	expiredCodeHash := sha256.Sum256([]byte(expiredLoginCode))
-	if _, err := pool.Exec(
+	if len(expiredCallback.cookies) != 4 {
+		t.Fatal("callback did not set an exchange cookie")
+	}
+	if tag, err := pool.Exec(
 		context.Background(),
 		`UPDATE oauth_login_codes
 		 SET created_at = now() - interval '2 minutes',
 		     expires_at = now() - interval '1 minute'
-		 WHERE code_hash = $1`,
-		expiredCodeHash[:],
-	); err != nil {
-		t.Fatalf("expire OAuth login code: %v", err)
+		 WHERE id = (SELECT max(id) FROM oauth_login_codes)`,
+	); err != nil || tag.RowsAffected() != 1 {
+		t.Fatalf("expire latest OAuth login code: rows = %d, error = %v", tag.RowsAffected(), err)
 	}
 	doCookieAPIRequest(
 		t,
 		server.Client(),
 		http.MethodPost,
-		server.URL+"/auth/oauth/exchange",
+		exchangeURL,
 		"",
-		nil,
+		expiredCallback.cookies[3],
 		map[string]any{"code": expiredLoginCode},
 		http.StatusUnauthorized,
 	)
@@ -1013,7 +1032,7 @@ func TestReviewHTTPLifecycleIntegration(t *testing.T) {
 	decodeAPIResponse(t, otherLoginBody, &otherLogin)
 
 	hotelID, roomTypeID := insertHTTPBookingFixtures(t, pool)
-	checkIn := utcDateOnly(time.Now()).AddDate(1, 0, 0)
+	checkIn := utcDateOnly(time.Now()).AddDate(0, 0, 30)
 	checkOut := checkIn.AddDate(0, 0, 3)
 	createdBody := doAPIRequest(
 		t,

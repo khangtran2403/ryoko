@@ -135,7 +135,7 @@ paths:
         - {name: error, in: query, schema: {type: string}}
       responses:
         '302':
-          description: Redirect to the frontend with a one-time `code` query parameter
+          description: Redirect to the frontend with a one-time `code` query parameter and set a short-lived HttpOnly browser-proof cookie.
           headers:
             Location: {schema: {type: string, format: uri}}
         '400': {$ref: '#/components/responses/BadRequest'}
@@ -147,6 +147,7 @@ paths:
       tags: [Authentication]
       operationId: exchangeOAuthCode
       summary: Exchange a one-time OAuth code for a Ryoko session
+      description: Requires the matching browser-proof cookie from the Google callback. Codes alone or paired with another flow's cookie are rejected.
       requestBody:
         required: true
         content:
@@ -323,6 +324,7 @@ paths:
       tags: [Availability]
       operationId: searchAvailableHotels
       summary: Search hotels with available room types
+      description: Stays can be at most 30 nights, and checkout can be at most 365 days ahead.
       parameters:
         - {name: city, in: query, required: true, schema: {type: string, minLength: 1}}
         - {$ref: '#/components/parameters/CheckIn'}
@@ -466,6 +468,7 @@ paths:
     get:
       tags: [Availability]
       operationId: listAvailableRoomTypes
+      description: Stays can be at most 30 nights, and checkout can be at most 365 days ahead.
       responses:
         '200':
           description: Available room types
@@ -651,6 +654,7 @@ paths:
     post:
       tags: [Bookings]
       operationId: createBooking
+      description: Stays can be at most 30 nights, and checkout can be at most 365 days ahead.
       security: [{bearerAuth: []}]
       parameters:
         - name: Idempotency-Key

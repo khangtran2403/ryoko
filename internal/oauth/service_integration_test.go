@@ -3,7 +3,6 @@ package oauth
 import (
 	"context"
 	"crypto/rand"
-	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"fmt"
@@ -203,17 +202,17 @@ func TestOAuthLoginCodeIsHashedAndSingleUse(t *testing.T) {
 
 	loginCode, err := service.CreateGoogleLoginCode(context.Background(), GoogleIdentity{
 		Subject: "login-code-subject", Email: "login-code@example.com", Name: "Login Code User",
-	})
+	}, "browser-proof")
 	if err != nil {
 		t.Fatalf("CreateGoogleLoginCode() error = %v", err)
 	}
 	if loginCode.Code == "" || !loginCode.ExpiresAt.Equal(fixedNow.Add(2*time.Minute)) {
 		t.Fatalf("login code = %+v", loginCode)
 	}
-	hash := sha256.Sum256([]byte(loginCode.Code))
+	hash := loginCodeDigest(loginCode.Code, "browser-proof")
 	var storedHash []byte
 	if err := pool.QueryRow(context.Background(),
-		"SELECT code_hash FROM oauth_login_codes WHERE code_hash = $1", hash[:],
+		"SELECT code_hash FROM oauth_login_codes WHERE code_hash = $1", hash,
 	).Scan(&storedHash); err != nil {
 		t.Fatalf("load stored login code: %v", err)
 	}
@@ -221,14 +220,23 @@ func TestOAuthLoginCodeIsHashedAndSingleUse(t *testing.T) {
 		t.Fatal("raw OAuth login code was stored")
 	}
 
-	pair, err := service.ExchangeLoginCode(context.Background(), loginCode.Code)
+	for _, proof := range []string{"", "other-browser-proof"} {
+		if _, err := service.ExchangeLoginCode(context.Background(), loginCode.Code, proof); !errors.Is(err, ErrInvalidLoginCode) {
+			t.Fatalf("unbound exchange error = %v, want ErrInvalidLoginCode", err)
+		}
+	}
+	if len(issuer.snapshot()) != 0 {
+		t.Fatal("unbound exchange issued a session")
+	}
+
+	pair, err := service.ExchangeLoginCode(context.Background(), loginCode.Code, "browser-proof")
 	if err != nil {
 		t.Fatalf("ExchangeLoginCode() error = %v", err)
 	}
 	if pair.AccessToken == "" {
 		t.Fatal("ExchangeLoginCode() returned an empty access token")
 	}
-	if _, err := service.ExchangeLoginCode(context.Background(), loginCode.Code); !errors.Is(err, ErrConsumedLoginCode) {
+	if _, err := service.ExchangeLoginCode(context.Background(), loginCode.Code, "browser-proof"); !errors.Is(err, ErrConsumedLoginCode) {
 		t.Fatalf("second exchange error = %v, want ErrConsumedLoginCode", err)
 	}
 	if calls := issuer.snapshot(); len(calls) != 1 {
@@ -242,12 +250,12 @@ func TestOAuthLoginCodeExpires(t *testing.T) {
 	service.now = func() time.Time { return fixedNow }
 	loginCode, err := service.CreateGoogleLoginCode(context.Background(), GoogleIdentity{
 		Subject: "expired-code-subject", Email: "expired-code@example.com", Name: "Expired Code User",
-	})
+	}, "browser-proof")
 	if err != nil {
 		t.Fatalf("CreateGoogleLoginCode() error = %v", err)
 	}
 	service.now = func() time.Time { return loginCode.ExpiresAt }
-	if _, err := service.ExchangeLoginCode(context.Background(), loginCode.Code); !errors.Is(err, ErrExpiredLoginCode) {
+	if _, err := service.ExchangeLoginCode(context.Background(), loginCode.Code, "browser-proof"); !errors.Is(err, ErrExpiredLoginCode) {
 		t.Fatalf("exchange error = %v, want ErrExpiredLoginCode", err)
 	}
 	if calls := issuer.snapshot(); len(calls) != 0 {
@@ -259,11 +267,11 @@ func TestOAuthLoginCodeExchangeToleratesApplicationClockBehindDatabase(t *testin
 	pool, service, issuer := newOAuthIntegrationService(t)
 	loginCode, err := service.CreateGoogleLoginCode(context.Background(), GoogleIdentity{
 		Subject: "clock-skew-subject", Email: "clock-skew@example.com", Name: "Clock Skew User",
-	})
+	}, "browser-proof")
 	if err != nil {
 		t.Fatalf("CreateGoogleLoginCode() error = %v", err)
 	}
-	codeHash := sha256.Sum256([]byte(loginCode.Code))
+	codeHash := loginCodeDigest(loginCode.Code, "browser-proof")
 
 	var createdAt time.Time
 	if err := pool.QueryRow(
@@ -275,7 +283,7 @@ func TestOAuthLoginCodeExchangeToleratesApplicationClockBehindDatabase(t *testin
 	}
 	service.now = func() time.Time { return createdAt.Add(-time.Second) }
 
-	if _, err := service.ExchangeLoginCode(context.Background(), loginCode.Code); err != nil {
+	if _, err := service.ExchangeLoginCode(context.Background(), loginCode.Code, "browser-proof"); err != nil {
 		t.Fatalf("ExchangeLoginCode() with clock skew error = %v", err)
 	}
 
@@ -299,7 +307,7 @@ func TestConcurrentOAuthLoginCodeExchangeIssuesOneSession(t *testing.T) {
 	_, service, issuer := newOAuthIntegrationService(t)
 	loginCode, err := service.CreateGoogleLoginCode(context.Background(), GoogleIdentity{
 		Subject: "concurrent-code-subject", Email: "concurrent-code@example.com", Name: "Concurrent Code User",
-	})
+	}, "browser-proof")
 	if err != nil {
 		t.Fatalf("CreateGoogleLoginCode() error = %v", err)
 	}
@@ -309,7 +317,7 @@ func TestConcurrentOAuthLoginCodeExchangeIssuesOneSession(t *testing.T) {
 	for range 2 {
 		go func() {
 			<-start
-			_, err := service.ExchangeLoginCode(context.Background(), loginCode.Code)
+			_, err := service.ExchangeLoginCode(context.Background(), loginCode.Code, "browser-proof")
 			errorsCh <- err
 		}()
 	}

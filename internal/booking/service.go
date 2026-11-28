@@ -29,6 +29,8 @@ var (
 	ErrBookingNotCancellable        = errors.New("booking cannot be cancelled")
 	ErrInvalidHotelID               = errors.New("hotel ID must be positive")
 	ErrCheckInInPast                = errors.New("check-in date cannot be in the past")
+	ErrStayTooLong                  = errors.New("stay cannot exceed 30 nights")
+	ErrBookingHorizonExceeded       = errors.New("checkout date cannot be more than 365 days ahead")
 	ErrInvalidCity                  = errors.New("city must not be empty")
 	ErrInvalidPage                  = errors.New("page must be a positive integer")
 	ErrInvalidPageSize              = errors.New("page_size must be between 1 and 100")
@@ -49,6 +51,8 @@ const (
 	DefaultBookingPageSize      int32  = 20
 	MaxBookingPageSize          int32  = 100
 	MaxCancellationReasonLength        = 500
+	maxStayNights                      = 30
+	bookingHorizonDays                 = 365
 )
 
 type CreateInput struct {
@@ -174,6 +178,17 @@ func (s *Service) CreateBooking(ctx context.Context, input CreateInput) (sqlc.Bo
 		return sqlc.Booking{}, fmt.Errorf("begin transaction: %w", err)
 	}
 	defer tx.Rollback(ctx)
+
+	// Bound individual statements and lock waits without raising a stricter
+	// existing timeout. pg_settings reports statement_timeout in milliseconds.
+	if _, err := tx.Exec(ctx, `
+		SELECT set_config('statement_timeout',
+			CASE WHEN setting::int BETWEEN 1 AND 5000 THEN setting ELSE '5000' END,
+			true)
+		FROM pg_settings WHERE name = 'statement_timeout'
+	`); err != nil {
+		return sqlc.Booking{}, fmt.Errorf("set booking statement timeout: %w", err)
+	}
 
 	qtx := s.queries.WithTx(tx)
 
@@ -771,6 +786,12 @@ func (s *Service) validateStayDates(
 
 	if !checkOutDate.After(checkInDate) {
 		return time.Time{}, time.Time{}, ErrInvalidDates
+	}
+	if checkOutDate.After(checkInDate.AddDate(0, 0, maxStayNights)) {
+		return time.Time{}, time.Time{}, ErrStayTooLong
+	}
+	if checkOutDate.After(today.AddDate(0, 0, bookingHorizonDays)) {
+		return time.Time{}, time.Time{}, ErrBookingHorizonExceeded
 	}
 
 	return checkInDate, checkOutDate, nil

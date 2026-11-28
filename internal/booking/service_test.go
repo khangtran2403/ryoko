@@ -83,6 +83,42 @@ func TestCancelBookingAsAdminValidatesInputBeforeStartingTransaction(t *testing.
 	}
 }
 
+func TestStayLimits(t *testing.T) {
+	today := time.Date(2030, time.January, 1, 12, 0, 0, 0, time.UTC)
+	service := &Service{now: func() time.Time { return today }}
+	tests := []struct {
+		name              string
+		checkIn, checkOut time.Time
+		want              error
+	}{
+		{"ordinary stay", today, today.AddDate(0, 0, 2), nil},
+		{"exactly thirty nights", today, today.AddDate(0, 0, 30), nil},
+		{"thirty-one nights", today, today.AddDate(0, 0, 31), ErrStayTooLong},
+		{"very long stay", today, time.Date(9999, 1, 1, 0, 0, 0, 0, time.UTC), ErrStayTooLong},
+		{"checkout at horizon", today.AddDate(0, 0, 364), today.AddDate(0, 0, 365), nil},
+		{"checkout beyond horizon", today.AddDate(0, 0, 365), today.AddDate(0, 0, 366), ErrBookingHorizonExceeded},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			_, _, err := service.validateStayDates(tt.checkIn, tt.checkOut)
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("validateStayDates error = %v, want %v", err, tt.want)
+			}
+			if tt.want == nil {
+				return
+			}
+			// No pool is configured: rejected dates must never reach BeginTx.
+			_, err = service.CreateBooking(context.Background(), CreateInput{
+				UserID: 1, RoomTypeID: 1, CheckIn: tt.checkIn, CheckOut: tt.checkOut,
+				RoomsCount: 1, GuestCount: 1, IdempotencyKey: "stay-limit-test",
+			})
+			if !errors.Is(err, tt.want) {
+				t.Fatalf("CreateBooking error = %v, want %v", err, tt.want)
+			}
+		})
+	}
+}
+
 func TestCreateBookingValidatesInputBeforeStartingTransaction(t *testing.T) {
 	valid := CreateInput{
 		UserID:         1,
@@ -188,7 +224,7 @@ func TestCreateBookingValidatesInputBeforeStartingTransaction(t *testing.T) {
 
 	service := &Service{
 		now: func() time.Time {
-			return time.Date(2029, time.January, 1, 12, 0, 0, 0, time.UTC)
+			return time.Date(2029, time.February, 1, 12, 0, 0, 0, time.UTC)
 		},
 	}
 
@@ -264,7 +300,7 @@ func TestListAvailableRoomTypesValidatesInputBeforeQuery(t *testing.T) {
 
 	service := &Service{
 		now: func() time.Time {
-			return time.Date(2029, time.January, 1, 12, 0, 0, 0, time.UTC)
+			return time.Date(2029, time.February, 1, 12, 0, 0, 0, time.UTC)
 		},
 	}
 	for _, tt := range tests {
@@ -377,7 +413,7 @@ func TestSearchAvailableHotelsValidatesInputBeforeQuery(t *testing.T) {
 
 	service := &Service{
 		now: func() time.Time {
-			return time.Date(2029, time.January, 1, 12, 0, 0, 0, time.UTC)
+			return time.Date(2029, time.February, 1, 12, 0, 0, 0, time.UTC)
 		},
 	}
 	for _, tt := range tests {

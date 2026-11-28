@@ -9,6 +9,30 @@ import (
 
 const testCookieSecret = "test-oauth-cookie-secret-at-least-32-bytes-long"
 
+func TestSecureExchangeCookieIsHostBound(t *testing.T) {
+	manager, err := NewFlowCookieManager(testCookieSecret, true, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	recorder := httptest.NewRecorder()
+	expiresAt := time.Now().UTC().Add(time.Minute).Truncate(time.Second)
+	manager.SetExchangeProof(recorder, "browser-proof", expiresAt)
+	manager.ClearExchangeProof(recorder)
+	cookies := recorder.Result().Cookies()
+	if len(cookies) != 2 {
+		t.Fatalf("set and clear returned %d cookies, want 2", len(cookies))
+	}
+	for _, cookie := range cookies {
+		if cookie.Name != "__Host-ryoko_oauth_exchange" || cookie.Path != "/" || cookie.Domain != "" ||
+			!cookie.Secure || !cookie.HttpOnly || cookie.SameSite != http.SameSiteLaxMode {
+			t.Fatal("exchange proof cookie is not scoped to the HTTPS API host")
+		}
+	}
+	if cookies[1].MaxAge != -1 || !cookies[0].Expires.Equal(expiresAt) {
+		t.Fatal("exchange cookie lacks the expected expiry or deletion")
+	}
+}
+
 func TestNewFlowCookieManagerValidatesConfiguration(t *testing.T) {
 	tests := []struct {
 		name   string

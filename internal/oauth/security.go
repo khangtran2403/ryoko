@@ -27,6 +27,10 @@ func GenerateNonce() (string, error) {
 	return generateRandomValue("OpenID nonce")
 }
 
+func GenerateExchangeProof() (string, error) {
+	return generateRandomValue("OAuth exchange proof")
+}
+
 func SecureEqual(first, second string) bool {
 	firstHash := sha256.Sum256([]byte(first))
 	secondHash := sha256.Sum256([]byte(second))

@@ -15,6 +15,8 @@ const (
 	stateCookieName    = "ryoko_oauth_state"
 	verifierCookieName = "ryoko_oauth_pkce"
 	nonceCookieName    = "ryoko_oauth_nonce"
+	exchangeCookieName = "ryoko_oauth_exchange"
+	exchangeCookiePath = "/auth/oauth/exchange"
 )
 
 var ErrInvalidFlowCookies = errors.New("invalid or expired OAuth flow cookies")
@@ -90,6 +92,36 @@ func (m *FlowCookieManager) Clear(w http.ResponseWriter) {
 	m.setCookie(w, stateCookieName, "", expiredAt, -1)
 	m.setCookie(w, verifierCookieName, "", expiredAt, -1)
 	m.setCookie(w, nonceCookieName, "", expiredAt, -1)
+}
+
+// SetExchangeProof is called only after a validated Google callback.
+func (m *FlowCookieManager) SetExchangeProof(w http.ResponseWriter, proof string, expiresAt time.Time) {
+	name, path := m.exchangeCookieScope()
+	http.SetCookie(w, &http.Cookie{
+		Name: name, Value: m.sign(name, proof), Path: path, Expires: expiresAt,
+		HttpOnly: true, Secure: m.secure, SameSite: http.SameSiteLaxMode,
+	})
+}
+
+func (m *FlowCookieManager) ReadExchangeProof(r *http.Request) (string, error) {
+	name, _ := m.exchangeCookieScope()
+	return m.readSignedCookie(r, name)
+}
+
+func (m *FlowCookieManager) ClearExchangeProof(w http.ResponseWriter) {
+	name, path := m.exchangeCookieScope()
+	http.SetCookie(w, &http.Cookie{
+		Name: name, Path: path, Expires: time.Unix(1, 0).UTC(), MaxAge: -1,
+		HttpOnly: true, Secure: m.secure, SameSite: http.SameSiteLaxMode,
+	})
+}
+
+func (m *FlowCookieManager) exchangeCookieScope() (name, path string) {
+	if m.secure {
+		// A sibling domain cannot plant a __Host- cookie for the API.
+		return "__Host-" + exchangeCookieName, "/"
+	}
+	return exchangeCookieName, exchangeCookiePath
 }
 
 func (m *FlowCookieManager) setCookie(
